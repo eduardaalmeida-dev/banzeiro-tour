@@ -1,16 +1,19 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_visual_identity.dart';
+import '../../../domain/offline_sync/offline_models.dart';
 import '../../../domain/provider_catalog/models.dart';
 import '../../dashboard/widgets/dashboard_widgets.dart';
 import '../state/provider_catalog_controller.dart';
 import '../state/provider_catalog_scope.dart';
+import '../widgets/provider_profile_identity.dart';
 import 'catalog_forms/boat_trip_form_page.dart';
 
 class BoatmanPanelPage extends StatelessWidget {
-  const BoatmanPanelPage({super.key, this.controller});
+  const BoatmanPanelPage({super.key, this.controller, this.profile});
 
   final ProviderCatalogController? controller;
+  final AuthenticatedProfile? profile;
 
   @override
   Widget build(BuildContext context) {
@@ -24,15 +27,17 @@ class BoatmanPanelPage extends StatelessWidget {
     }
     return ListenableBuilder(
       listenable: activeController,
-      builder: (context, _) => _BoatmanPanelBody(controller: activeController),
+      builder: (context, _) =>
+          _BoatmanPanelBody(controller: activeController, profile: profile),
     );
   }
 }
 
 class _BoatmanPanelBody extends StatelessWidget {
-  const _BoatmanPanelBody({required this.controller});
+  const _BoatmanPanelBody({required this.controller, this.profile});
 
   final ProviderCatalogController controller;
+  final AuthenticatedProfile? profile;
 
   @override
   Widget build(BuildContext context) {
@@ -51,6 +56,10 @@ class _BoatmanPanelBody extends StatelessWidget {
     }
 
     final trips = state.items;
+    final identity = ProviderProfileIdentity.resolve(
+      controller,
+      profile: profile,
+    );
     final totalToReceive = trips.fold<double>(
       0,
       (total, trip) => total + trip.amountToReceive,
@@ -64,24 +73,39 @@ class _BoatmanPanelBody extends StatelessWidget {
             color: AppVisualIdentity.boatmanBlue,
             darkColor: AppVisualIdentity.boatmanBlueDark,
             icon: Icons.directions_boat_filled_outlined,
-            name: 'Seu Raimundo Nonato',
-            subtitle: 'Voadeira Rio Negro II',
-            detail: Row(
+            name: identity.name,
+            subtitle: identity.description,
+            detail: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: MetricTile(
-                    icon: Icons.navigation_outlined,
-                    label: 'Saídas hoje',
-                    value: '${trips.length}',
+                Text(
+                  identity.verificationLabel,
+                  key: const Key('provider-verification-status'),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: MetricTile(
-                    icon: Icons.account_balance_wallet_outlined,
-                    label: 'A receber',
-                    value: _currency(totalToReceive),
-                  ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: MetricTile(
+                        icon: Icons.navigation_outlined,
+                        label: 'Saídas hoje',
+                        value: '${trips.length}',
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: MetricTile(
+                        icon: Icons.account_balance_wallet_outlined,
+                        label: 'A receber',
+                        value: _currency(totalToReceive),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -176,6 +200,8 @@ class _BoatTripCard extends StatelessWidget {
           capacity: trip.maxCapacity,
           label: 'vagas',
         ),
+        const SizedBox(height: 10),
+        CatalogSyncBadge(metadata: trip.syncMetadata),
         const SizedBox(height: 14),
         DashboardOutlinedButton(
           key: Key('validate-voucher-${trip.id}'),

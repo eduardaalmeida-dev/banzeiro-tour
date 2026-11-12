@@ -1,18 +1,21 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_visual_identity.dart';
+import '../../../domain/offline_sync/offline_models.dart';
 import '../../../domain/provider_catalog/models.dart';
 import '../../dashboard/widgets/dashboard_widgets.dart';
 import '../state/provider_catalog_controller.dart';
 import '../state/provider_catalog_scope.dart';
+import '../widgets/provider_profile_identity.dart';
 import 'boatman_panel_page.dart'
     show CatalogErrorState, EmptyCatalogState, UnavailableCatalogState;
 import 'catalog_forms/meal_form_page.dart';
 
 class CookPanelPage extends StatelessWidget {
-  const CookPanelPage({super.key, this.controller});
+  const CookPanelPage({super.key, this.controller, this.profile});
 
   final ProviderCatalogController? controller;
+  final AuthenticatedProfile? profile;
 
   @override
   Widget build(BuildContext context) {
@@ -26,15 +29,17 @@ class CookPanelPage extends StatelessWidget {
     }
     return ListenableBuilder(
       listenable: activeController,
-      builder: (context, _) => _CookPanelBody(controller: activeController),
+      builder: (context, _) =>
+          _CookPanelBody(controller: activeController, profile: profile),
     );
   }
 }
 
 class _CookPanelBody extends StatelessWidget {
-  const _CookPanelBody({required this.controller});
+  const _CookPanelBody({required this.controller, this.profile});
 
   final ProviderCatalogController controller;
+  final AuthenticatedProfile? profile;
 
   @override
   Widget build(BuildContext context) {
@@ -52,6 +57,10 @@ class _CookPanelBody extends StatelessWidget {
       );
     }
     final meals = state.items;
+    final identity = ProviderProfileIdentity.resolve(
+      controller,
+      profile: profile,
+    );
     final reservationSummary = meals.isEmpty
         ? 'Nenhuma refeição reservada no momento.'
         : '${meals.first.reservedPortions} porções reservadas para ${meals.first.dishName}';
@@ -64,8 +73,8 @@ class _CookPanelBody extends StatelessWidget {
             color: AppVisualIdentity.cookTerracotta,
             darkColor: AppVisualIdentity.cookTerracottaDark,
             icon: Icons.restaurant_menu_outlined,
-            name: 'Dona Antônia',
-            subtitle: 'Cozinha Tradicional',
+            name: identity.name,
+            subtitle: '${identity.description} • ${identity.verificationLabel}',
             detail: Container(
               width: double.infinity,
               padding: const EdgeInsets.all(13),
@@ -182,6 +191,8 @@ class _MealCard extends StatelessWidget {
             ),
           ],
         ),
+        const SizedBox(height: 8),
+        CatalogSyncBadge(metadata: meal.syncMetadata),
         const SizedBox(height: 10),
         Row(
           children: [

@@ -1,5 +1,9 @@
 <?php
 
+use App\Http\Controllers\Api\CatalogMediaController;
+use App\Http\Controllers\Api\ProfileController;
+use App\Http\Controllers\Api\ProviderCatalogController;
+use App\Http\Controllers\Api\PublicExperienceController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -29,3 +33,13 @@ Route::post('/login', function (Request $request) {
 });
 
 Route::post('/register', [RegisteredUserController::class, 'store']);
+
+Route::get('/experiences', PublicExperienceController::class);
+
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/me', ProfileController::class);
+    Route::get('/me/catalog/{type}', [ProviderCatalogController::class, 'index']);
+    Route::post('/me/catalog/{type}', [ProviderCatalogController::class, 'store']);
+    Route::patch('/me/catalog/{type}/{clientUuid}', [ProviderCatalogController::class, 'update']);
+    Route::post('/me/catalog/{type}/{clientUuid}/media', [CatalogMediaController::class, 'store']);
+});

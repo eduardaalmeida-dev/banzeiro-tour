@@ -22,7 +22,7 @@ class ProviderProfile extends Model
      * @var array<string, mixed>
      */
     protected $attributes = [
-        'verified' => false,
+        'verified' => true,
     ];
 
     protected function casts(): array

@@ -1,18 +1,21 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_visual_identity.dart';
+import '../../../domain/offline_sync/offline_models.dart';
 import '../../../domain/provider_catalog/models.dart';
 import '../../dashboard/widgets/dashboard_widgets.dart';
 import '../state/provider_catalog_controller.dart';
 import '../state/provider_catalog_scope.dart';
+import '../widgets/provider_profile_identity.dart';
 import 'boatman_panel_page.dart'
     show CatalogErrorState, EmptyCatalogState, UnavailableCatalogState;
 import 'catalog_forms/trail_form_page.dart';
 
 class GuidePanelPage extends StatelessWidget {
-  const GuidePanelPage({super.key, this.controller});
+  const GuidePanelPage({super.key, this.controller, this.profile});
 
   final ProviderCatalogController? controller;
+  final AuthenticatedProfile? profile;
 
   @override
   Widget build(BuildContext context) {
@@ -26,15 +29,17 @@ class GuidePanelPage extends StatelessWidget {
     }
     return ListenableBuilder(
       listenable: activeController,
-      builder: (context, _) => _GuidePanelBody(controller: activeController),
+      builder: (context, _) =>
+          _GuidePanelBody(controller: activeController, profile: profile),
     );
   }
 }
 
 class _GuidePanelBody extends StatelessWidget {
-  const _GuidePanelBody({required this.controller});
+  const _GuidePanelBody({required this.controller, this.profile});
 
   final ProviderCatalogController controller;
+  final AuthenticatedProfile? profile;
 
   @override
   Widget build(BuildContext context) {
@@ -52,6 +57,10 @@ class _GuidePanelBody extends StatelessWidget {
       );
     }
     final trails = state.items;
+    final identity = ProviderProfileIdentity.resolve(
+      controller,
+      profile: profile,
+    );
     final agenda = trails.isEmpty
         ? 'Nenhuma trilha publicada para a agenda.'
         : '${trails.first.name} — até ${trails.first.maxPeople} ecoturistas';
@@ -64,8 +73,8 @@ class _GuidePanelBody extends StatelessWidget {
             color: AppVisualIdentity.guideForest,
             darkColor: AppVisualIdentity.guideForestDark,
             icon: Icons.explore_outlined,
-            name: 'Jairo da Silva',
-            subtitle: 'Guia Cadastur',
+            name: identity.name,
+            subtitle: '${identity.description} • ${identity.verificationLabel}',
             detail: Container(
               width: double.infinity,
               padding: const EdgeInsets.all(13),
@@ -243,6 +252,8 @@ class _TrailCard extends StatelessWidget {
                   fontSize: 10,
                 ),
               ),
+              const SizedBox(height: 8),
+              CatalogSyncBadge(metadata: trail.syncMetadata),
             ],
           ),
         ),

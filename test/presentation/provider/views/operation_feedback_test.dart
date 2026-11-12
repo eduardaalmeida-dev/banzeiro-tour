@@ -107,10 +107,7 @@ void main() {
 
     for (final destination in destinations) {
       await tester.pumpWidget(
-        MaterialApp(
-          key: ValueKey(destination.title),
-          home: destination.page,
-        ),
+        MaterialApp(key: ValueKey(destination.title), home: destination.page),
       );
       await tester.tap(find.byKey(destination.buttonKey));
       await tester.pumpAndSettle();

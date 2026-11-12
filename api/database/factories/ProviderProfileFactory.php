@@ -32,7 +32,7 @@ class ProviderProfileFactory extends Factory
             'professional_metadata' => [
                 'experience_years' => $this->faker->numberBetween(1, 30),
             ],
-            'verified' => false,
+            'verified' => true,
         ];
     }
 }

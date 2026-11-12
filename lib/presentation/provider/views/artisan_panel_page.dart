@@ -3,18 +3,21 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_visual_identity.dart';
+import '../../../domain/offline_sync/offline_models.dart';
 import '../../../domain/provider_catalog/models.dart';
 import '../../dashboard/widgets/dashboard_widgets.dart';
 import '../state/provider_catalog_controller.dart';
 import '../state/provider_catalog_scope.dart';
+import '../widgets/provider_profile_identity.dart';
 import 'boatman_panel_page.dart'
     show CatalogErrorState, EmptyCatalogState, UnavailableCatalogState;
 import 'catalog_forms/craft_form_page.dart';
 
 class ArtisanPanelPage extends StatelessWidget {
-  const ArtisanPanelPage({super.key, this.controller});
+  const ArtisanPanelPage({super.key, this.controller, this.profile});
 
   final ProviderCatalogController? controller;
+  final AuthenticatedProfile? profile;
 
   @override
   Widget build(BuildContext context) {
@@ -28,15 +31,17 @@ class ArtisanPanelPage extends StatelessWidget {
     }
     return ListenableBuilder(
       listenable: activeController,
-      builder: (context, _) => _ArtisanPanelBody(controller: activeController),
+      builder: (context, _) =>
+          _ArtisanPanelBody(controller: activeController, profile: profile),
     );
   }
 }
 
 class _ArtisanPanelBody extends StatelessWidget {
-  const _ArtisanPanelBody({required this.controller});
+  const _ArtisanPanelBody({required this.controller, this.profile});
 
   final ProviderCatalogController controller;
+  final AuthenticatedProfile? profile;
 
   @override
   Widget build(BuildContext context) {
@@ -54,6 +59,10 @@ class _ArtisanPanelBody extends StatelessWidget {
       );
     }
     final crafts = state.items;
+    final identity = ProviderProfileIdentity.resolve(
+      controller,
+      profile: profile,
+    );
     final totalStock = crafts.fold<int>(
       0,
       (total, craft) => total + craft.quantity,
@@ -67,8 +76,8 @@ class _ArtisanPanelBody extends StatelessWidget {
             color: AppVisualIdentity.artisanGold,
             darkColor: AppVisualIdentity.artisanGoldDark,
             icon: Icons.diamond_outlined,
-            name: 'Dona Zete',
-            subtitle: 'Ateliê Ribeirinho',
+            name: identity.name,
+            subtitle: '${identity.description} • ${identity.verificationLabel}',
             detail: Row(
               children: [
                 Expanded(
@@ -182,6 +191,8 @@ class _CraftCard extends StatelessWidget {
                     fontSize: 10,
                   ),
                 ),
+                const SizedBox(height: 6),
+                CatalogSyncBadge(metadata: craft.syncMetadata),
                 const Spacer(),
                 Text(
                   'R\$ ${craft.price.toStringAsFixed(craft.price % 1 == 0 ? 0 : 2)}',

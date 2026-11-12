@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../data/repositories/provider_catalog_repositories.dart';
+import '../../../domain/offline_sync/offline_models.dart';
 import '../../../domain/provider_catalog/models.dart';
 
 enum ProviderCatalogStatus { loading, ready, failure }
@@ -39,16 +40,19 @@ typedef ProviderCatalogBootstrap =
 class ProviderCatalogController extends ChangeNotifier {
   factory ProviderCatalogController({
     required ProviderCatalogBootstrap bootstrap,
-  }) => ProviderCatalogController._(bootstrap);
+    AuthenticatedProfile? profile,
+  }) => ProviderCatalogController._(bootstrap, profile: profile);
 
-  ProviderCatalogController._(this._bootstrap);
+  ProviderCatalogController._(this._bootstrap, {this.profile});
 
   ProviderCatalogController.withRepositories(
-    ProviderCatalogRepositories repositories,
-  ) : _bootstrap = (() async => repositories),
-      _repositories = repositories;
+    ProviderCatalogRepositories repositories, {
+    this.profile,
+  }) : _bootstrap = (() async => repositories),
+       _repositories = repositories;
 
   final ProviderCatalogBootstrap _bootstrap;
+  AuthenticatedProfile? profile;
   ProviderCatalogRepositories? _repositories;
 
   ProviderCatalogState<BoatTrip> _boatTrips =
@@ -67,6 +71,15 @@ class ProviderCatalogController extends ChangeNotifier {
   Object? get operationError => _operationError;
 
   Future<void> initialize() => reload();
+
+  Future<void> activateProfile(
+    AuthenticatedProfile profile,
+    ProviderCatalogRepositories repositories,
+  ) async {
+    this.profile = profile;
+    _repositories = repositories;
+    await reload();
+  }
 
   Future<void> reload() async {
     _boatTrips = const ProviderCatalogState.loading();
@@ -99,35 +112,62 @@ class ProviderCatalogController extends ChangeNotifier {
 
   Future<void> createBoatTrip(BoatTrip trip) => _write(() async {
     final repositories = await _requireRepositories();
-    await repositories.boatTrips.save(trip);
-    _boatTrips = _boatTrips.ready([..._boatTrips.items, trip]);
+    final pending = trip.copyWith(
+      syncMetadata: _pendingMetadata(trip.syncMetadata, repositories),
+    );
+    await repositories.boatTrips.save(pending);
+    _boatTrips = _boatTrips.ready([..._boatTrips.items, pending]);
   });
 
   Future<void> createTrail(Trail trail) => _write(() async {
     final repositories = await _requireRepositories();
-    await repositories.trails.save(trail);
-    _trails = _trails.ready([..._trails.items, trail]);
+    final pending = trail.copyWith(
+      syncMetadata: _pendingMetadata(trail.syncMetadata, repositories),
+    );
+    await repositories.trails.save(pending);
+    _trails = _trails.ready([..._trails.items, pending]);
   });
 
-  Future<void> createCraft(Craft craft, {Uint8List? imageBytes}) =>
-      _write(() async {
-        final repositories = await _requireRepositories();
-        final withImage = imageBytes == null
-            ? craft
-            : craft.copyWith(
-                photoPath: await repositories.craftImages.save(
-                  craft.id,
-                  imageBytes,
-                ),
-              );
-        await repositories.crafts.save(withImage);
-        _crafts = _crafts.ready([..._crafts.items, withImage]);
-      });
+  Future<void> createCraft(Craft craft, {Uint8List? imageBytes}) => _write(
+    () async {
+      final repositories = await _requireRepositories();
+      final withImage = imageBytes == null
+          ? craft
+          : craft.copyWith(
+              photoPath: await repositories.craftImages.save(
+                craft.id,
+                imageBytes,
+              ),
+            );
+      final pending = withImage.copyWith(
+        syncMetadata: _pendingMetadata(withImage.syncMetadata, repositories),
+      );
+      await repositories.crafts.save(pending);
+      final offlineCatalog = repositories.offlineCatalog;
+      final ownerUserId = repositories.ownerUserId;
+      if (imageBytes != null && offlineCatalog != null && ownerUserId != null) {
+        await offlineCatalog.queuePendingMedia(
+          PendingMedia(
+            id: createSyncId('craft-media'),
+            ownerUserId: ownerUserId,
+            resourceType: CatalogResourceType.crafts,
+            resourceId: pending.id,
+            bytes: imageBytes,
+            createdAt: DateTime.now().toUtc(),
+          ),
+        );
+      }
+      _crafts = _crafts.ready([..._crafts.items, pending]);
+    },
+  );
 
   Future<void> createMeal(Meal meal) => _write(() async {
     final repositories = await _requireRepositories();
-    await repositories.meals.save(meal);
-    _meals = _meals.ready([..._meals.items, meal]);
+    final pending = meal.copyWith(
+      syncMetadata: _pendingMetadata(meal.syncMetadata, repositories),
+    );
+    await repositories.meals.save(pending);
+    _meals = _meals.ready([..._meals.items, pending]);
   });
 
   Future<void> updateCraftQuantity(String craftId, int value) =>
@@ -178,6 +218,15 @@ class ProviderCatalogController extends ChangeNotifier {
 
   Future<ProviderCatalogRepositories> _requireRepositories() async =>
       _repositories ??= await _bootstrap();
+
+  CatalogSyncMetadata _pendingMetadata(
+    CatalogSyncMetadata metadata,
+    ProviderCatalogRepositories repositories,
+  ) => metadata.copyWith(
+    ownerUserId: repositories.ownerUserId,
+    status: CatalogSyncStatus.pending,
+    legacyUnowned: false,
+  );
 
   Future<void> _write(Future<void> Function() operation) async {
     if (_isWriting) {

@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/services/api_service.dart';
+import '../../../core/services/auth_session.dart';
+import '../../../domain/offline_sync/offline_models.dart';
 import '../../home/views/role_landing_page.dart';
 import 'registration_view.dart';
+import '../session_transition.dart';
 
 class LoginView extends StatefulWidget {
-  const LoginView({super.key, this.apiService});
+  const LoginView({super.key, this.apiService, this.session});
 
   final ApiService? apiService;
+  final AuthSession? session;
 
   @override
   State<LoginView> createState() => _LoginViewState();
@@ -17,12 +21,14 @@ class _LoginViewState extends State<LoginView> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   late final ApiService _apiService;
+  late final AuthSession _session;
   bool _isLoading = false;
 
   @override
   void initState() {
     super.initState();
     _apiService = widget.apiService ?? ApiService();
+    _session = widget.session ?? AuthSession();
   }
 
   @override
@@ -53,9 +59,22 @@ class _LoginViewState extends State<LoginView> {
           : null;
 
       if (profileType != null) {
+        final profile = AuthenticatedProfile.fromMap(result.user);
+        final activatedInScope = await activateAuthenticatedSession(
+          context,
+          session: _session,
+          token: result.token,
+          profile: profile,
+        );
+        if (!mounted) {
+          return;
+        }
         Navigator.of(context).pushAndRemoveUntil(
           MaterialPageRoute<void>(
-            builder: (_) => RoleLandingPage(profileType: profileType),
+            builder: (_) => RoleLandingPage(
+              profileType: profileType,
+              profile: activatedInScope ? null : profile,
+            ),
           ),
           (_) => false,
         );

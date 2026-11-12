@@ -33,6 +33,7 @@ class RegisteredUserController extends Controller
                     'phone' => $validated['phone'],
                     'service_description' => $validated['service_description'],
                     'professional_metadata' => $validated['professional_metadata'],
+                    'verified' => true,
                 ]);
 
                 $verified = $providerProfile->verified;

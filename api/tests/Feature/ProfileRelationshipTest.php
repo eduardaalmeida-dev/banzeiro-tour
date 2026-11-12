@@ -32,7 +32,7 @@ class ProfileRelationshipTest extends TestCase
             ]);
 
             $this->assertTrue($user->fresh()->providerProfile->is($providerProfile));
-            $this->assertFalse($providerProfile->verified);
+            $this->assertTrue($providerProfile->verified);
         }
 
         $this->assertDatabaseCount('provider_profiles', 4);

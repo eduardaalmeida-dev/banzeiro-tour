@@ -53,6 +53,15 @@ class FakeBoatTripRepository implements BoatTripRepository {
     await pendingSave?.future;
     _values.add(trip);
   }
+
+  void replace(BoatTrip trip) {
+    final index = _values.indexWhere((value) => value.id == trip.id);
+    if (index < 0) {
+      _values.add(trip);
+      return;
+    }
+    _values[index] = trip;
+  }
 }
 
 class FakeTrailRepository implements TrailRepository {

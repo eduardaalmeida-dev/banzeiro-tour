@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../../../core/services/api_service.dart';
 import '../../../core/services/auth_session.dart';
 import '../../../core/theme/app_visual_identity.dart';
+import '../../../domain/offline_sync/offline_models.dart';
 import '../../home/views/role_landing_page.dart';
+import '../session_transition.dart';
 
 class RegistrationView extends StatefulWidget {
   const RegistrationView({super.key, this.apiService, this.session});
@@ -146,7 +148,19 @@ class _RegistrationViewState extends State<RegistrationView> {
     }
 
     if (result is RegistrationAuthenticated) {
-      await _session.saveToken(result.token);
+      final profile = AuthenticatedProfile(
+        id: result.user.id.toString(),
+        name: result.user.name,
+        email: result.user.email,
+        profileType: result.user.profileType.apiValue,
+        verified: result.user.verified ?? false,
+      );
+      final activatedInScope = await activateAuthenticatedSession(
+        context,
+        session: _session,
+        token: result.token,
+        profile: profile,
+      );
 
       if (!mounted) {
         return;
@@ -154,7 +168,10 @@ class _RegistrationViewState extends State<RegistrationView> {
 
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute<void>(
-          builder: (_) => RoleLandingPage(profileType: result.user.profileType),
+          builder: (_) => RoleLandingPage(
+            profileType: result.user.profileType,
+            profile: activatedInScope ? null : profile,
+          ),
         ),
         (_) => false,
       );

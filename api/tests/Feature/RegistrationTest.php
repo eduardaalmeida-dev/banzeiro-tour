@@ -36,7 +36,7 @@ class RegistrationTest extends TestCase
         $this->assertDatabaseCount('personal_access_tokens', 1);
     }
 
-    public function test_each_provider_specialty_can_register_with_pending_verification(): void
+    public function test_each_provider_specialty_can_register_with_automatic_verification(): void
     {
         foreach (['barqueiro', 'guia', 'artesa', 'cozinheira'] as $profileType) {
             $response = $this->postJson('/api/register', [
@@ -52,13 +52,13 @@ class RegistrationTest extends TestCase
             $response
                 ->assertCreated()
                 ->assertJsonPath('user.profile_type', $profileType)
-                ->assertJsonPath('user.verified', false)
+                ->assertJsonPath('user.verified', true)
                 ->assertJsonMissingPath('user.password');
 
             $this->assertNotEmpty($response->json('token'));
             $this->assertDatabaseHas('provider_profiles', [
                 'user_id' => $response->json('user.id'),
-                'verified' => false,
+                'verified' => true,
             ]);
         }
 
