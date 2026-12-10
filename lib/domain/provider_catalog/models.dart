@@ -1,5 +1,79 @@
 import 'dart:math';
 
+class OfferPresentation {
+  const OfferPresentation({
+    this.title,
+    this.description,
+    this.community,
+    this.localityId,
+    this.locationVersion,
+    this.priceUnit,
+    this.version,
+    this.localCoverPath,
+    this.coverMediaUuid,
+    this.coverUrl,
+  });
+
+  final String? title;
+  final String? description;
+  final String? community;
+  final String? localityId;
+  final int? locationVersion;
+  final String? priceUnit;
+  final int? version;
+  final String? localCoverPath;
+  final String? coverMediaUuid;
+  final String? coverUrl;
+
+  OfferPresentation copyWith({
+    String? localCoverPath,
+    String? coverMediaUuid,
+    String? coverUrl,
+  }) => OfferPresentation(
+    title: title,
+    description: description,
+    community: community,
+    localityId: localityId,
+    locationVersion: locationVersion,
+    priceUnit: priceUnit,
+    version: version,
+    localCoverPath: localCoverPath ?? this.localCoverPath,
+    coverMediaUuid: coverMediaUuid ?? this.coverMediaUuid,
+    coverUrl: coverUrl ?? this.coverUrl,
+  );
+
+  Map<String, dynamic> toMap() => {
+    if (title != null) 'public_title': title,
+    if (description != null) 'offer_description': description,
+    if (community != null) 'community': community,
+    if (localityId != null) 'locality_id': localityId,
+    if (locationVersion != null) 'location_version': locationVersion,
+    if (priceUnit != null) 'price_unit': priceUnit,
+    if (version != null) 'presentation_version': version,
+    if (localCoverPath != null) 'local_cover_path': localCoverPath,
+    if (coverMediaUuid != null) 'cover_media_uuid': coverMediaUuid,
+    if (coverUrl != null) 'cover_url': coverUrl,
+  };
+
+  factory OfferPresentation.fromMap(Map<dynamic, dynamic> map) =>
+      OfferPresentation(
+        title: _nullableString(map['public_title']),
+        description: _nullableString(map['offer_description']),
+        community: _nullableString(map['community']),
+        localityId: _nullableString(map['locality_id']),
+        locationVersion: map['location_version'] == null
+            ? null
+            : _nonNegativeInt(map['location_version']),
+        priceUnit: _nullableString(map['price_unit']),
+        version: map['presentation_version'] == null
+            ? null
+            : _nonNegativeInt(map['presentation_version']),
+        localCoverPath: _nullableString(map['local_cover_path']),
+        coverMediaUuid: _nullableString(map['cover_media_uuid']),
+        coverUrl: _nullableString(map['cover_url']),
+      );
+}
+
 enum CatalogSyncStatus {
   pending,
   syncing,
@@ -14,6 +88,7 @@ class CatalogSyncMetadata {
   const CatalogSyncMetadata({
     this.ownerUserId,
     this.serverId,
+    this.publicId,
     this.version = 0,
     this.publicationState = 'published',
     this.status = CatalogSyncStatus.pending,
@@ -24,6 +99,7 @@ class CatalogSyncMetadata {
 
   final String? ownerUserId;
   final String? serverId;
+  final String? publicId;
   final int version;
   final String publicationState;
   final CatalogSyncStatus status;
@@ -34,6 +110,7 @@ class CatalogSyncMetadata {
   CatalogSyncMetadata copyWith({
     String? ownerUserId,
     String? serverId,
+    String? publicId,
     int? version,
     String? publicationState,
     CatalogSyncStatus? status,
@@ -43,6 +120,7 @@ class CatalogSyncMetadata {
   }) => CatalogSyncMetadata(
     ownerUserId: ownerUserId ?? this.ownerUserId,
     serverId: serverId ?? this.serverId,
+    publicId: publicId ?? this.publicId,
     version: version ?? this.version,
     publicationState: publicationState ?? this.publicationState,
     status: status ?? this.status,
@@ -54,6 +132,7 @@ class CatalogSyncMetadata {
   Map<String, dynamic> toMap() => {
     if (ownerUserId != null) 'owner_user_id': ownerUserId,
     if (serverId != null) 'server_id': serverId,
+    if (publicId != null) 'public_id': publicId,
     'version': version,
     'publication_state': publicationState,
     'sync_status': status.name,
@@ -67,6 +146,7 @@ class CatalogSyncMetadata {
     return CatalogSyncMetadata(
       ownerUserId: _nullableString(map['owner_user_id']),
       serverId: _nullableString(map['server_id']),
+      publicId: _nullableString(map['public_id']),
       version: _nonNegativeInt(map['version']),
       publicationState: _string(
         map['publication_state'],
@@ -141,6 +221,7 @@ class BoatTrip {
     required this.maxCapacity,
     required this.currentBooked,
     required this.pricePerSeat,
+    this.presentation = const OfferPresentation(),
     this.syncMetadata = const CatalogSyncMetadata(),
   });
 
@@ -152,6 +233,7 @@ class BoatTrip {
   final int maxCapacity;
   final int currentBooked;
   final double pricePerSeat;
+  final OfferPresentation presentation;
   final CatalogSyncMetadata syncMetadata;
 
   String get route => '$origin → $destination';
@@ -167,10 +249,14 @@ class BoatTrip {
     'max_capacity': maxCapacity,
     'current_booked': currentBooked,
     'price_per_seat': pricePerSeat,
+    ...presentation.toMap(),
     ...syncMetadata.toMap(),
   };
 
-  BoatTrip copyWith({CatalogSyncMetadata? syncMetadata}) => BoatTrip(
+  BoatTrip copyWith({
+    CatalogSyncMetadata? syncMetadata,
+    OfferPresentation? presentation,
+  }) => BoatTrip(
     id: id,
     boatName: boatName,
     origin: origin,
@@ -179,6 +265,7 @@ class BoatTrip {
     maxCapacity: maxCapacity,
     currentBooked: currentBooked,
     pricePerSeat: pricePerSeat,
+    presentation: presentation ?? this.presentation,
     syncMetadata: syncMetadata ?? this.syncMetadata,
   );
 
@@ -196,6 +283,7 @@ class BoatTrip {
           _positiveInt(map['max_capacity']),
         ),
         pricePerSeat: _nonNegativeDouble(map['price_per_seat']),
+        presentation: OfferPresentation.fromMap(map),
         syncMetadata: CatalogSyncMetadata.fromMap(map),
       );
 }
@@ -208,6 +296,8 @@ class Trail {
     required this.duration,
     required this.gpsCoordinates,
     required this.maxPeople,
+    this.price,
+    this.presentation = const OfferPresentation(),
     this.syncMetadata = const CatalogSyncMetadata(),
   });
 
@@ -217,6 +307,8 @@ class Trail {
   final String duration;
   final String gpsCoordinates;
   final int maxPeople;
+  final double? price;
+  final OfferPresentation presentation;
   final CatalogSyncMetadata syncMetadata;
 
   Map<String, dynamic> toMap() => {
@@ -226,16 +318,24 @@ class Trail {
     'duration': duration,
     'gps_coordinates': gpsCoordinates,
     'max_people': maxPeople,
+    if (price != null) 'price': price,
+    ...presentation.toMap(),
     ...syncMetadata.toMap(),
   };
 
-  Trail copyWith({CatalogSyncMetadata? syncMetadata}) => Trail(
+  Trail copyWith({
+    CatalogSyncMetadata? syncMetadata,
+    OfferPresentation? presentation,
+    double? price,
+  }) => Trail(
     id: id,
     name: name,
     level: level,
     duration: duration,
     gpsCoordinates: gpsCoordinates,
     maxPeople: maxPeople,
+    price: price ?? this.price,
+    presentation: presentation ?? this.presentation,
     syncMetadata: syncMetadata ?? this.syncMetadata,
   );
 
@@ -247,6 +347,8 @@ class Trail {
         duration: _string(map['duration']),
         gpsCoordinates: _string(map['gps_coordinates']),
         maxPeople: _positiveInt(map['max_people']),
+        price: map['price'] == null ? null : _nonNegativeDouble(map['price']),
+        presentation: OfferPresentation.fromMap(map),
         syncMetadata: CatalogSyncMetadata.fromMap(map),
       );
 }
@@ -259,6 +361,7 @@ class Craft {
     required this.rawMaterial,
     required this.quantity,
     required this.price,
+    this.presentation = const OfferPresentation(),
     this.syncMetadata = const CatalogSyncMetadata(),
   });
 
@@ -268,12 +371,14 @@ class Craft {
   final CraftMaterial rawMaterial;
   final int quantity;
   final double price;
+  final OfferPresentation presentation;
   final CatalogSyncMetadata syncMetadata;
 
   Craft copyWith({
     String? photoPath,
     int? quantity,
     CatalogSyncMetadata? syncMetadata,
+    OfferPresentation? presentation,
   }) => Craft(
     id: id,
     photoPath: photoPath ?? this.photoPath,
@@ -281,6 +386,7 @@ class Craft {
     rawMaterial: rawMaterial,
     quantity: quantity ?? this.quantity,
     price: price,
+    presentation: presentation ?? this.presentation,
     syncMetadata: syncMetadata ?? this.syncMetadata,
   );
 
@@ -291,6 +397,7 @@ class Craft {
     'raw_material': rawMaterial.label,
     'quantity': quantity,
     'price': price,
+    ...presentation.toMap(),
     ...syncMetadata.toMap(),
   };
 
@@ -305,6 +412,7 @@ class Craft {
         rawMaterial: CraftMaterial.fromStorage(map['raw_material']),
         quantity: _nonNegativeInt(map['quantity']),
         price: _nonNegativeDouble(map['price']),
+        presentation: OfferPresentation.fromMap(map),
         syncMetadata: CatalogSyncMetadata.fromMap(map),
       );
 }
@@ -318,6 +426,7 @@ class Meal {
     required this.maxPortions,
     required this.reservedPortions,
     required this.price,
+    this.presentation = const OfferPresentation(),
     this.syncMetadata = const CatalogSyncMetadata(),
   });
 
@@ -328,22 +437,27 @@ class Meal {
   final int maxPortions;
   final int reservedPortions;
   final double price;
+  final OfferPresentation presentation;
   final CatalogSyncMetadata syncMetadata;
 
   double get reservationProgress =>
       maxPortions == 0 ? 0 : reservedPortions / maxPortions;
 
-  Meal copyWith({int? reservedPortions, CatalogSyncMetadata? syncMetadata}) =>
-      Meal(
-        id: id,
-        mealType: mealType,
-        dishName: dishName,
-        timeWindow: timeWindow,
-        maxPortions: maxPortions,
-        reservedPortions: reservedPortions ?? this.reservedPortions,
-        price: price,
-        syncMetadata: syncMetadata ?? this.syncMetadata,
-      );
+  Meal copyWith({
+    int? reservedPortions,
+    CatalogSyncMetadata? syncMetadata,
+    OfferPresentation? presentation,
+  }) => Meal(
+    id: id,
+    mealType: mealType,
+    dishName: dishName,
+    timeWindow: timeWindow,
+    maxPortions: maxPortions,
+    reservedPortions: reservedPortions ?? this.reservedPortions,
+    price: price,
+    presentation: presentation ?? this.presentation,
+    syncMetadata: syncMetadata ?? this.syncMetadata,
+  );
 
   Map<String, dynamic> toMap() => {
     'id': id,
@@ -353,6 +467,7 @@ class Meal {
     'max_portions': maxPortions,
     'reserved_portions': reservedPortions,
     'price': price,
+    ...presentation.toMap(),
     ...syncMetadata.toMap(),
   };
 
@@ -368,6 +483,7 @@ class Meal {
       _positiveInt(map['max_portions']),
     ),
     price: _nonNegativeDouble(map['price']),
+    presentation: OfferPresentation.fromMap(map),
     syncMetadata: CatalogSyncMetadata.fromMap(map),
   );
 }

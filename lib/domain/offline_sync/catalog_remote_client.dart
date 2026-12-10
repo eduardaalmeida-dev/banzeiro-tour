@@ -1,5 +1,19 @@
 import 'offline_models.dart';
 
+import 'dart:typed_data';
+
+abstract interface class PublicCoverRemoteClient {
+  Future<Uint8List> downloadPublicCover(String url);
+}
+
+abstract interface class LocalityRemoteClient {
+  Future<Map<String, dynamic>> localities();
+}
+
+abstract interface class SessionRemoteClient {
+  Future<void> revokeToken(String token);
+}
+
 abstract interface class CatalogRemoteClient {
   Future<AuthenticatedProfile> profile();
 
@@ -18,6 +32,7 @@ abstract interface class CatalogRemoteClient {
   Future<Map<String, dynamic>> uploadMedia(PendingMedia media);
 
   Future<RemoteCatalogPageData> publicExperiences({
+    String? localityId,
     String? category,
     String? query,
     String? cursor,

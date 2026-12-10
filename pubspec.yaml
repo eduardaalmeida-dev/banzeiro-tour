@@ -65,6 +65,7 @@ flutter:
   assets:
     - assets/logo-light.jpg
     - assets/logo-dark.jpg
+    - assets/data/tourist_localities.v1.json
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

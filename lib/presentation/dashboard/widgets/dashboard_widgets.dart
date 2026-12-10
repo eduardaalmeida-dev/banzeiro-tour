@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_visual_identity.dart';
 import '../models/dashboard_models.dart';
+import '../../auth/logout_button.dart';
 
 void showFeatureUnavailable(BuildContext context, String feature) {
   ScaffoldMessenger.of(context)
@@ -30,10 +31,12 @@ class ProviderPageScaffold extends StatelessWidget {
     super.key,
     required this.title,
     required this.body,
+    this.showLogout = true,
   });
 
   final String title;
   final Widget body;
+  final bool showLogout;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -43,6 +46,13 @@ class ProviderPageScaffold extends StatelessWidget {
         children: [
           DashboardAppBar(title: title),
           Expanded(child: ResponsiveContent(child: body)),
+          if (showLogout)
+            const ResponsiveContent(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(20, 8, 20, 16),
+                child: LogoutButton(),
+              ),
+            ),
         ],
       ),
     ),
@@ -562,6 +572,8 @@ class TouristBottomNavigation extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         item.label,
+                        maxLines: 1,
+                        softWrap: false,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: color,

@@ -1,0 +1,667 @@
+{
+  "version": 1,
+  "researched_on": "2026-12-09",
+  "municipality_reference_period": "2026-01",
+  "data": [
+    {
+      "id": "am-manaus",
+      "name": "Manaus",
+      "kind": "municipality",
+      "state": "AM",
+      "parent_id": null,
+      "active": true,
+      "catalog_version": 1,
+      "researched_on": "2026-12-09",
+      "sources": [
+        {
+          "title": "Amazonastur — Plano Estadual de Turismo 2026–2036, Mapa 01, p. impressa 25 / página 27 do PDF",
+          "url": "https://www.amazonastur.am.gov.br/wp-content/uploads/2026/04/PLANO_ESTADUAL_DE_TURISMO_2026_2036.pdf#page=27"
+        }
+      ]
+    },
+    {
+      "id": "am-rio-preto-da-eva",
+      "name": "Rio Preto da Eva",
+      "kind": "municipality",
+      "state": "AM",
+      "parent_id": null,
+      "active": true,
+      "catalog_version": 1,
+      "researched_on": "2026-12-09",
+      "sources": [
+        {
+          "title": "Amazonastur — Plano Estadual de Turismo 2026–2036, Mapa 01, p. impressa 25 / página 27 do PDF",
+          "url": "https://www.amazonastur.am.gov.br/wp-content/uploads/2026/04/PLANO_ESTADUAL_DE_TURISMO_2026_2036.pdf#page=27"
+        }
+      ]
+    },
+    {
+      "id": "am-presidente-figueiredo",
+      "name": "Presidente Figueiredo",
+      "kind": "municipality",
+      "state": "AM",
+      "parent_id": null,
+      "active": true,
+      "catalog_version": 1,
+      "researched_on": "2026-12-09",
+      "sources": [
+        {
+          "title": "Amazonastur — Plano Estadual de Turismo 2026–2036, Mapa 01, p. impressa 25 / página 27 do PDF",
+          "url": "https://www.amazonastur.am.gov.br/wp-content/uploads/2026/04/PLANO_ESTADUAL_DE_TURISMO_2026_2036.pdf#page=27"
+        }
+      ]
+    },
+    {
+      "id": "am-iranduba",
+      "name": "Iranduba",
+      "kind": "municipality",
+      "state": "AM",
+      "parent_id": null,
+      "active": true,
+      "catalog_version": 1,
+      "researched_on": "2026-12-09",
+      "sources": [
+        {
+          "title": "Amazonastur — Plano Estadual de Turismo 2026–2036, Mapa 01, p. impressa 25 / página 27 do PDF",
+          "url": "https://www.amazonastur.am.gov.br/wp-content/uploads/2026/04/PLANO_ESTADUAL_DE_TURISMO_2026_2036.pdf#page=27"
+        }
+      ]
+    },
+    {
+      "id": "am-novo-airao",
+      "name": "Novo Airão",
+      "kind": "municipality",
+      "state": "AM",
+      "parent_id": null,
+      "active": true,
+      "catalog_version": 1,
+      "researched_on": "2026-12-09",
+      "sources": [
+        {
+          "title": "Amazonastur — Plano Estadual de Turismo 2026–2036, Mapa 01, p. impressa 25 / página 27 do PDF",
+          "url": "https://www.amazonastur.am.gov.br/wp-content/uploads/2026/04/PLANO_ESTADUAL_DE_TURISMO_2026_2036.pdf#page=27"
+        }
+      ]
+    },
+    {
+      "id": "am-caapiranga",
+      "name": "Caapiranga",
+      "kind": "municipality",
+      "state": "AM",
+      "parent_id": null,
+      "active": true,
+      "catalog_version": 1,
+      "researched_on": "2026-12-09",
+      "sources": [
+        {
+          "title": "Amazonastur — Plano Estadual de Turismo 2026–2036, Mapa 01, p. impressa 25 / página 27 do PDF",
+          "url": "https://www.amazonastur.am.gov.br/wp-content/uploads/2026/04/PLANO_ESTADUAL_DE_TURISMO_2026_2036.pdf#page=27"
+        }
+      ]
+    },
+    {
+      "id": "am-manacapuru",
+      "name": "Manacapuru",
+      "kind": "municipality",
+      "state": "AM",
+      "parent_id": null,
+      "active": true,
+      "catalog_version": 1,
+      "researched_on": "2026-12-09",
+      "sources": [
+        {
+          "title": "Amazonastur — Plano Estadual de Turismo 2026–2036, Mapa 01, p. impressa 25 / página 27 do PDF",
+          "url": "https://www.amazonastur.am.gov.br/wp-content/uploads/2026/04/PLANO_ESTADUAL_DE_TURISMO_2026_2036.pdf#page=27"
+        }
+      ]
+    },
+    {
+      "id": "am-itacoatiara",
+      "name": "Itacoatiara",
+      "kind": "municipality",
+      "state": "AM",
+      "parent_id": null,
+      "active": true,
+      "catalog_version": 1,
+      "researched_on": "2026-12-09",
+      "sources": [
+        {
+          "title": "Amazonastur — Plano Estadual de Turismo 2026–2036, Mapa 01, p. impressa 25 / página 27 do PDF",
+          "url": "https://www.amazonastur.am.gov.br/wp-content/uploads/2026/04/PLANO_ESTADUAL_DE_TURISMO_2026_2036.pdf#page=27"
+        }
+      ]
+    },
+    {
+      "id": "am-sao-sebastiao-do-uatuma",
+      "name": "São Sebastião do Uatumã",
+      "kind": "municipality",
+      "state": "AM",
+      "parent_id": null,
+      "active": true,
+      "catalog_version": 1,
+      "researched_on": "2026-12-09",
+      "sources": [
+        {
+          "title": "Amazonastur — Plano Estadual de Turismo 2026–2036, Mapa 01, p. impressa 25 / página 27 do PDF",
+          "url": "https://www.amazonastur.am.gov.br/wp-content/uploads/2026/04/PLANO_ESTADUAL_DE_TURISMO_2026_2036.pdf#page=27"
+        }
+      ]
+    },
+    {
+      "id": "am-barcelos",
+      "name": "Barcelos",
+      "kind": "municipality",
+      "state": "AM",
+      "parent_id": null,
+      "active": true,
+      "catalog_version": 1,
+      "researched_on": "2026-12-09",
+      "sources": [
+        {
+          "title": "Amazonastur — Plano Estadual de Turismo 2026–2036, Mapa 01, p. impressa 25 / página 27 do PDF",
+          "url": "https://www.amazonastur.am.gov.br/wp-content/uploads/2026/04/PLANO_ESTADUAL_DE_TURISMO_2026_2036.pdf#page=27"
+        }
+      ]
+    },
+    {
+      "id": "am-santa-isabel-do-rio-negro",
+      "name": "Santa Isabel do Rio Negro",
+      "kind": "municipality",
+      "state": "AM",
+      "parent_id": null,
+      "active": true,
+      "catalog_version": 1,
+      "researched_on": "2026-12-09",
+      "sources": [
+        {
+          "title": "Amazonastur — Plano Estadual de Turismo 2026–2036, Mapa 01, p. impressa 25 / página 27 do PDF",
+          "url": "https://www.amazonastur.am.gov.br/wp-content/uploads/2026/04/PLANO_ESTADUAL_DE_TURISMO_2026_2036.pdf#page=27"
+        }
+      ]
+    },
+    {
+      "id": "am-sao-gabriel-da-cachoeira",
+      "name": "São Gabriel da Cachoeira",
+      "kind": "municipality",
+      "state": "AM",
+      "parent_id": null,
+      "active": true,
+      "catalog_version": 1,
+      "researched_on": "2026-12-09",
+      "sources": [
+        {
+          "title": "Amazonastur — Plano Estadual de Turismo 2026–2036, Mapa 01, p. impressa 25 / página 27 do PDF",
+          "url": "https://www.amazonastur.am.gov.br/wp-content/uploads/2026/04/PLANO_ESTADUAL_DE_TURISMO_2026_2036.pdf#page=27"
+        }
+      ]
+    },
+    {
+      "id": "am-nhamunda",
+      "name": "Nhamundá",
+      "kind": "municipality",
+      "state": "AM",
+      "parent_id": null,
+      "active": true,
+      "catalog_version": 1,
+      "researched_on": "2026-12-09",
+      "sources": [
+        {
+          "title": "Amazonastur — Plano Estadual de Turismo 2026–2036, Mapa 01, p. impressa 25 / página 27 do PDF",
+          "url": "https://www.amazonastur.am.gov.br/wp-content/uploads/2026/04/PLANO_ESTADUAL_DE_TURISMO_2026_2036.pdf#page=27"
+        }
+      ]
+    },
+    {
+      "id": "am-parintins",
+      "name": "Parintins",
+      "kind": "municipality",
+      "state": "AM",
+      "parent_id": null,
+      "active": true,
+      "catalog_version": 1,
+      "researched_on": "2026-12-09",
+      "sources": [
+        {
+          "title": "Amazonastur — Plano Estadual de Turismo 2026–2036, Mapa 01, p. impressa 25 / página 27 do PDF",
+          "url": "https://www.amazonastur.am.gov.br/wp-content/uploads/2026/04/PLANO_ESTADUAL_DE_TURISMO_2026_2036.pdf#page=27"
+        }
+      ]
+    },
+    {
+      "id": "am-barreirinha",
+      "name": "Barreirinha",
+      "kind": "municipality",
+      "state": "AM",
+      "parent_id": null,
+      "active": true,
+      "catalog_version": 1,
+      "researched_on": "2026-12-09",
+      "sources": [
+        {
+          "title": "Amazonastur — Plano Estadual de Turismo 2026–2036, Mapa 01, p. impressa 25 / página 27 do PDF",
+          "url": "https://www.amazonastur.am.gov.br/wp-content/uploads/2026/04/PLANO_ESTADUAL_DE_TURISMO_2026_2036.pdf#page=27"
+        }
+      ]
+    },
+    {
+      "id": "am-boa-vista-do-ramos",
+      "name": "Boa Vista do Ramos",
+      "kind": "municipality",
+      "state": "AM",
+      "parent_id": null,
+      "active": true,
+      "catalog_version": 1,
+      "researched_on": "2026-12-09",
+      "sources": [
+        {
+          "title": "Amazonastur — Plano Estadual de Turismo 2026–2036, Mapa 01, p. impressa 25 / página 27 do PDF",
+          "url": "https://www.amazonastur.am.gov.br/wp-content/uploads/2026/04/PLANO_ESTADUAL_DE_TURISMO_2026_2036.pdf#page=27"
+        }
+      ]
+    },
+    {
+      "id": "am-maues",
+      "name": "Maués",
+      "kind": "municipality",
+      "state": "AM",
+      "parent_id": null,
+      "active": true,
+      "catalog_version": 1,
+      "researched_on": "2026-12-09",
+      "sources": [
+        {
+          "title": "Amazonastur — Plano Estadual de Turismo 2026–2036, Mapa 01, p. impressa 25 / página 27 do PDF",
+          "url": "https://www.amazonastur.am.gov.br/wp-content/uploads/2026/04/PLANO_ESTADUAL_DE_TURISMO_2026_2036.pdf#page=27"
+        }
+      ]
+    },
+    {
+      "id": "am-borba",
+      "name": "Borba",
+      "kind": "municipality",
+      "state": "AM",
+      "parent_id": null,
+      "active": true,
+      "catalog_version": 1,
+      "researched_on": "2026-12-09",
+      "sources": [
+        {
+          "title": "Amazonastur — Plano Estadual de Turismo 2026–2036, Mapa 01, p. impressa 25 / página 27 do PDF",
+          "url": "https://www.amazonastur.am.gov.br/wp-content/uploads/2026/04/PLANO_ESTADUAL_DE_TURISMO_2026_2036.pdf#page=27"
+        }
+      ]
+    },
+    {
+      "id": "am-humaita",
+      "name": "Humaitá",
+      "kind": "municipality",
+      "state": "AM",
+      "parent_id": null,
+      "active": true,
+      "catalog_version": 1,
+      "researched_on": "2026-12-09",
+      "sources": [
+        {
+          "title": "Amazonastur — Plano Estadual de Turismo 2026–2036, Mapa 01, p. impressa 25 / página 27 do PDF",
+          "url": "https://www.amazonastur.am.gov.br/wp-content/uploads/2026/04/PLANO_ESTADUAL_DE_TURISMO_2026_2036.pdf#page=27"
+        }
+      ]
+    },
+    {
+      "id": "am-novo-aripuana",
+      "name": "Novo Aripuanã",
+      "kind": "municipality",
+      "state": "AM",
+      "parent_id": null,
+      "active": true,
+      "catalog_version": 1,
+      "researched_on": "2026-12-09",
+      "sources": [
+        {
+          "title": "Amazonastur — Plano Estadual de Turismo 2026–2036, Mapa 01, p. impressa 25 / página 27 do PDF",
+          "url": "https://www.amazonastur.am.gov.br/wp-content/uploads/2026/04/PLANO_ESTADUAL_DE_TURISMO_2026_2036.pdf#page=27"
+        }
+      ]
+    },
+    {
+      "id": "am-careiro",
+      "name": "Careiro",
+      "kind": "municipality",
+      "state": "AM",
+      "parent_id": null,
+      "active": true,
+      "catalog_version": 1,
+      "researched_on": "2026-12-09",
+      "sources": [
+        {
+          "title": "Amazonastur — Plano Estadual de Turismo 2026–2036, Mapa 01, p. impressa 25 / página 27 do PDF",
+          "url": "https://www.amazonastur.am.gov.br/wp-content/uploads/2026/04/PLANO_ESTADUAL_DE_TURISMO_2026_2036.pdf#page=27"
+        }
+      ]
+    },
+    {
+      "id": "am-manaquiri",
+      "name": "Manaquiri",
+      "kind": "municipality",
+      "state": "AM",
+      "parent_id": null,
+      "active": true,
+      "catalog_version": 1,
+      "researched_on": "2026-12-09",
+      "sources": [
+        {
+          "title": "Amazonastur — Plano Estadual de Turismo 2026–2036, Mapa 01, p. impressa 25 / página 27 do PDF",
+          "url": "https://www.amazonastur.am.gov.br/wp-content/uploads/2026/04/PLANO_ESTADUAL_DE_TURISMO_2026_2036.pdf#page=27"
+        }
+      ]
+    },
+    {
+      "id": "am-coari",
+      "name": "Coari",
+      "kind": "municipality",
+      "state": "AM",
+      "parent_id": null,
+      "active": true,
+      "catalog_version": 1,
+      "researched_on": "2026-12-09",
+      "sources": [
+        {
+          "title": "Amazonastur — Plano Estadual de Turismo 2026–2036, Mapa 01, p. impressa 25 / página 27 do PDF",
+          "url": "https://www.amazonastur.am.gov.br/wp-content/uploads/2026/04/PLANO_ESTADUAL_DE_TURISMO_2026_2036.pdf#page=27"
+        }
+      ]
+    },
+    {
+      "id": "am-tefe",
+      "name": "Tefé",
+      "kind": "municipality",
+      "state": "AM",
+      "parent_id": null,
+      "active": true,
+      "catalog_version": 1,
+      "researched_on": "2026-12-09",
+      "sources": [
+        {
+          "title": "Amazonastur — Plano Estadual de Turismo 2026–2036, Mapa 01, p. impressa 25 / página 27 do PDF",
+          "url": "https://www.amazonastur.am.gov.br/wp-content/uploads/2026/04/PLANO_ESTADUAL_DE_TURISMO_2026_2036.pdf#page=27"
+        }
+      ]
+    },
+    {
+      "id": "am-uarini",
+      "name": "Uarini",
+      "kind": "municipality",
+      "state": "AM",
+      "parent_id": null,
+      "active": true,
+      "catalog_version": 1,
+      "researched_on": "2026-12-09",
+      "sources": [
+        {
+          "title": "Amazonastur — Plano Estadual de Turismo 2026–2036, Mapa 01, p. impressa 25 / página 27 do PDF",
+          "url": "https://www.amazonastur.am.gov.br/wp-content/uploads/2026/04/PLANO_ESTADUAL_DE_TURISMO_2026_2036.pdf#page=27"
+        }
+      ]
+    },
+    {
+      "id": "am-tabatinga",
+      "name": "Tabatinga",
+      "kind": "municipality",
+      "state": "AM",
+      "parent_id": null,
+      "active": true,
+      "catalog_version": 1,
+      "researched_on": "2026-12-09",
+      "sources": [
+        {
+          "title": "Amazonastur — Plano Estadual de Turismo 2026–2036, Mapa 01, p. impressa 25 / página 27 do PDF",
+          "url": "https://www.amazonastur.am.gov.br/wp-content/uploads/2026/04/PLANO_ESTADUAL_DE_TURISMO_2026_2036.pdf#page=27"
+        }
+      ]
+    },
+    {
+      "id": "am-benjamin-constant",
+      "name": "Benjamin Constant",
+      "kind": "municipality",
+      "state": "AM",
+      "parent_id": null,
+      "active": true,
+      "catalog_version": 1,
+      "researched_on": "2026-12-09",
+      "sources": [
+        {
+          "title": "Amazonastur — Plano Estadual de Turismo 2026–2036, Mapa 01, p. impressa 25 / página 27 do PDF",
+          "url": "https://www.amazonastur.am.gov.br/wp-content/uploads/2026/04/PLANO_ESTADUAL_DE_TURISMO_2026_2036.pdf#page=27"
+        }
+      ]
+    },
+    {
+      "id": "am-atalaia-do-norte",
+      "name": "Atalaia do Norte",
+      "kind": "municipality",
+      "state": "AM",
+      "parent_id": null,
+      "active": true,
+      "catalog_version": 1,
+      "researched_on": "2026-12-09",
+      "sources": [
+        {
+          "title": "Amazonastur — Plano Estadual de Turismo 2026–2036, Mapa 01, p. impressa 25 / página 27 do PDF",
+          "url": "https://www.amazonastur.am.gov.br/wp-content/uploads/2026/04/PLANO_ESTADUAL_DE_TURISMO_2026_2036.pdf#page=27"
+        }
+      ]
+    },
+    {
+      "id": "am-iranduba-tumbira",
+      "name": "Tumbira",
+      "kind": "community",
+      "state": "AM",
+      "parent_id": "am-iranduba",
+      "active": true,
+      "catalog_version": 1,
+      "researched_on": "2026-12-09",
+      "territory": "RDS Rio Negro",
+      "sources": [
+        {
+          "title": "TRT da 11ª Região — Comunidade Tumbira e seu modelo de vida sustentável",
+          "url": "https://portal.trt11.jus.br/index.php/comunicacao/10849-comunidade-tumbira-apresenta-a-justica-do-trabalho-modelo-de-vida-sustentavel-na-amazonia"
+        }
+      ]
+    },
+    {
+      "id": "am-iranduba-sahu-ape",
+      "name": "Sahu-Apé",
+      "kind": "community",
+      "state": "AM",
+      "parent_id": "am-iranduba",
+      "active": true,
+      "catalog_version": 1,
+      "researched_on": "2026-12-09",
+      "territory": "Comunidade indígena",
+      "sources": [
+        {
+          "title": "Amazonastur — Ordenamento Turístico na Comunidade Sahu-Apé, em Iranduba",
+          "url": "https://www.amazonastur.am.gov.br/amazonastur-avanca-com-plano-de-ordenamento-turistico-na-comunidade-sahu-ape-em-iranduba/"
+        }
+      ]
+    },
+    {
+      "id": "am-manaus-bela-vista-do-jaraqui",
+      "name": "Bela Vista do Jaraqui",
+      "kind": "community",
+      "state": "AM",
+      "parent_id": "am-manaus",
+      "active": true,
+      "catalog_version": 1,
+      "researched_on": "2026-12-09",
+      "territory": "RDS Puranga Conquista",
+      "sources": [
+        {
+          "title": "Amazonastur — Qualificação turística em Bela Vista do Jaraqui",
+          "url": "https://www.amazonastur.am.gov.br/comunidade-bela-vista-do-jaraqui-recebe-qualificacao-turistica-em-acao-da-amazonastur-com-sema-e-sebrae/"
+        }
+      ]
+    },
+    {
+      "id": "am-manaus-nova-esperanca-rio-cuieiras",
+      "name": "Nova Esperança (Rio Cuieiras)",
+      "kind": "community",
+      "state": "AM",
+      "parent_id": "am-manaus",
+      "active": true,
+      "catalog_version": 1,
+      "researched_on": "2026-12-09",
+      "territory": "RDS Puranga Conquista",
+      "sources": [
+        {
+          "title": "Jornal da USP — Turismo comunitário em Nova Esperança",
+          "url": "https://jornal.usp.br/ciencias/comunidade-indigena-do-amazonas-obtem-sucesso-com-praticas-de-turismo-comunitario/"
+        },
+        {
+          "title": "Artigo acadêmico — Turismo em territórios indígenas: Nova Esperança, Rio Cuieiras",
+          "url": "https://www.scielo.br/scielo.php?pid=S1982-61252022000100412&script=sci_arttext"
+        }
+      ]
+    },
+    {
+      "id": "am-manaus-sao-joao-do-tupe",
+      "name": "São João do Tupé",
+      "kind": "community",
+      "state": "AM",
+      "parent_id": "am-manaus",
+      "active": true,
+      "catalog_version": 1,
+      "researched_on": "2026-12-09",
+      "territory": "RDS do Tupé",
+      "sources": [
+        {
+          "title": "Prefeitura de Manaus — Capacitação turística nas seis comunidades do Tupé",
+          "url": "https://www.manaus.am.gov.br/noticia/gestao/moradores-tupe-curso-turismo/"
+        },
+        {
+          "title": "Mosaico do Baixo Rio Negro — RDS do Tupé",
+          "url": "https://mosaicodobaixorionegro.eco.br/rds-do-tupe/"
+        }
+      ]
+    },
+    {
+      "id": "am-manaus-livramento-tupe",
+      "name": "Livramento (Tupé)",
+      "kind": "community",
+      "state": "AM",
+      "parent_id": "am-manaus",
+      "active": true,
+      "catalog_version": 1,
+      "researched_on": "2026-12-09",
+      "territory": "RDS do Tupé",
+      "sources": [
+        {
+          "title": "Prefeitura de Manaus — Capacitação turística nas seis comunidades do Tupé",
+          "url": "https://www.manaus.am.gov.br/noticia/gestao/moradores-tupe-curso-turismo/"
+        },
+        {
+          "title": "Mosaico do Baixo Rio Negro — RDS do Tupé",
+          "url": "https://mosaicodobaixorionegro.eco.br/rds-do-tupe/"
+        }
+      ]
+    },
+    {
+      "id": "am-manaus-juliao-tupe",
+      "name": "Julião (Tupé)",
+      "kind": "community",
+      "state": "AM",
+      "parent_id": "am-manaus",
+      "active": true,
+      "catalog_version": 1,
+      "researched_on": "2026-12-09",
+      "territory": "RDS do Tupé",
+      "sources": [
+        {
+          "title": "Prefeitura de Manaus — Capacitação turística nas seis comunidades do Tupé",
+          "url": "https://www.manaus.am.gov.br/noticia/gestao/moradores-tupe-curso-turismo/"
+        },
+        {
+          "title": "Mosaico do Baixo Rio Negro — RDS do Tupé",
+          "url": "https://mosaicodobaixorionegro.eco.br/rds-do-tupe/"
+        }
+      ]
+    },
+    {
+      "id": "am-manaus-agrovila-tupe",
+      "name": "Agrovila (Tupé)",
+      "kind": "community",
+      "state": "AM",
+      "parent_id": "am-manaus",
+      "active": true,
+      "catalog_version": 1,
+      "researched_on": "2026-12-09",
+      "territory": "RDS do Tupé",
+      "sources": [
+        {
+          "title": "Prefeitura de Manaus — Capacitação turística nas seis comunidades do Tupé",
+          "url": "https://www.manaus.am.gov.br/noticia/gestao/moradores-tupe-curso-turismo/"
+        },
+        {
+          "title": "Mosaico do Baixo Rio Negro — RDS do Tupé",
+          "url": "https://mosaicodobaixorionegro.eco.br/rds-do-tupe/"
+        }
+      ]
+    },
+    {
+      "id": "am-manaus-colonia-central-tupe",
+      "name": "Colônia Central (Tupé)",
+      "kind": "community",
+      "state": "AM",
+      "parent_id": "am-manaus",
+      "active": true,
+      "catalog_version": 1,
+      "researched_on": "2026-12-09",
+      "territory": "RDS do Tupé",
+      "sources": [
+        {
+          "title": "Prefeitura de Manaus — Capacitação turística nas seis comunidades do Tupé",
+          "url": "https://www.manaus.am.gov.br/noticia/gestao/moradores-tupe-curso-turismo/"
+        }
+      ]
+    },
+    {
+      "id": "am-manaus-tatulandia-tupe",
+      "name": "Tatulândia (Tupé)",
+      "kind": "community",
+      "state": "AM",
+      "parent_id": "am-manaus",
+      "active": true,
+      "catalog_version": 1,
+      "researched_on": "2026-12-09",
+      "territory": "RDS do Tupé",
+      "sources": [
+        {
+          "title": "Prefeitura de Manaus — Capacitação turística nas seis comunidades do Tupé",
+          "url": "https://www.manaus.am.gov.br/noticia/gestao/moradores-tupe-curso-turismo/"
+        },
+        {
+          "title": "Mosaico do Baixo Rio Negro — RDS do Tupé",
+          "url": "https://mosaicodobaixorionegro.eco.br/rds-do-tupe/"
+        }
+      ]
+    },
+    {
+      "id": "am-rio-preto-da-eva-aldeia-beija-flor",
+      "name": "Aldeia Beija-flor",
+      "kind": "community",
+      "state": "AM",
+      "parent_id": "am-rio-preto-da-eva",
+      "active": true,
+      "catalog_version": 1,
+      "researched_on": "2026-12-09",
+      "territory": "Comunidade indígena",
+      "sources": [
+        {
+          "title": "Amazonastur — Oficina turística na Aldeia Beija-flor",
+          "url": "https://www.amazonastur.am.gov.br/amazonastur-realiza-oficina-de-elaboracao-e-precificacao-de-roteiros-turisticos-na-comunidade-aldeia-beija-flor/"
+        }
+      ]
+    }
+  ]
+}
+

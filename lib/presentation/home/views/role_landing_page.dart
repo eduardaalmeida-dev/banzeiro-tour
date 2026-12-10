@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/services/api_service.dart';
 import '../../../domain/offline_sync/offline_models.dart';
-import '../../experience/views/tourist_explore_page.dart';
+import 'tourist_home_page.dart';
 import '../../provider/views/artisan_panel_page.dart';
 import '../../provider/views/boatman_panel_page.dart';
 import '../../provider/views/cook_panel_page.dart';
@@ -16,7 +16,7 @@ class RoleLandingPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => switch (profileType) {
-    UserProfileType.tourist => const TouristExplorePage(),
+    UserProfileType.tourist => TouristHomePage(profile: profile),
     UserProfileType.boatman => BoatmanPanelPage(profile: profile),
     UserProfileType.guide => GuidePanelPage(profile: profile),
     UserProfileType.artisan => ArtisanPanelPage(profile: profile),

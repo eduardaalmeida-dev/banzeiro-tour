@@ -115,6 +115,7 @@ class _PullRemote implements CatalogRemoteClient {
 
   @override
   Future<RemoteCatalogPageData> publicExperiences({
+    String? localityId,
     String? category,
     String? query,
     String? cursor,

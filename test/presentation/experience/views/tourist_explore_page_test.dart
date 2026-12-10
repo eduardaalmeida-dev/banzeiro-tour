@@ -52,9 +52,9 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('RDS Rio Negro, AM'), findsOneWidget);
+    expect(find.text('Todas as localidades'), findsOneWidget);
     expect(find.text('Ana Barqueira'), findsOneWidget);
-    expect(find.text('R\$ 90 / por participante'), findsOneWidget);
+    expect(find.text('R\$ 90,00 por participante'), findsOneWidget);
     expect(find.byKey(const Key('explore-cache-status')), findsOneWidget);
     expect(find.text('ana@example.test'), findsNothing);
 

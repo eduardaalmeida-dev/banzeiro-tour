@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:http/http.dart' as http;
 
@@ -28,7 +30,12 @@ class RemoteConflictException extends RemoteApiException {
   final Map<String, dynamic> current;
 }
 
-class RemoteCatalogApi implements CatalogRemoteClient {
+class RemoteCatalogApi
+    implements
+        CatalogRemoteClient,
+        PublicCoverRemoteClient,
+        LocalityRemoteClient,
+        SessionRemoteClient {
   RemoteCatalogApi({
     required this.session,
     http.Client? client,
@@ -105,7 +112,8 @@ class RemoteCatalogApi implements CatalogRemoteClient {
     _ensureSuccess(response);
     final decoded = _jsonObject(response.body);
     final data = decoded['data'];
-    if (data is! Map) {
+    if (decoded['client_uuid'] != null && data is Map) return decoded;
+    if (data is! Map || data['client_uuid'] == null) {
       throw const RemoteApiException(200);
     }
     return Map<String, dynamic>.from(data);
@@ -127,21 +135,36 @@ class RemoteCatalogApi implements CatalogRemoteClient {
             http.MultipartFile.fromBytes(
               'file',
               media.bytes,
-              filename: '${media.id}.jpg',
+              filename: '${media.id}.${media.fileExtension}',
+              contentType: http.MediaType.parse(media.detectedMimeType),
             ),
           );
+    if (media.itemVersion != null) {
+      request.fields.addAll({
+        'role': 'cover',
+        'item_version': '${media.itemVersion}',
+      });
+    }
     final response = await _send(request);
+    if (response.statusCode == 409) {
+      final current = _jsonObject(response.body)['current'];
+      throw RemoteConflictException(
+        current: current is Map ? Map<String, dynamic>.from(current) : const {},
+      );
+    }
     _ensureSuccess(response);
     return _jsonObject(response.body);
   }
 
   @override
   Future<RemoteCatalogPageData> publicExperiences({
+    String? localityId,
     String? category,
     String? query,
     String? cursor,
   }) async {
     final parameters = <String, String>{
+      'locality_id': ?localityId,
       if (category != null && category.isNotEmpty) 'category': category,
       if (query != null && query.isNotEmpty) 'query': query,
       if (cursor != null && cursor.isNotEmpty) 'cursor': cursor,
@@ -162,6 +185,86 @@ class RemoteCatalogApi implements CatalogRemoteClient {
           .toList(growable: false),
       nextCursor: decoded['next_cursor'] as String?,
     );
+  }
+
+  @override
+  Future<Uint8List> downloadPublicCover(String url) async {
+    final base = Uri.parse('$_baseUrl/');
+    final uri = base.resolve(url);
+    if (!{'http', 'https'}.contains(uri.scheme) ||
+        uri.origin != base.origin ||
+        uri.userInfo.isNotEmpty) {
+      throw const RemoteApiException(422);
+    }
+    final request = http.Request('GET', uri)..followRedirects = false;
+    request.headers['Accept'] = 'image/jpeg,image/png,image/webp';
+    final started = DateTime.now();
+    final response = await _client.send(request).timeout(requestTimeout);
+    if (response.statusCode != 200) {
+      throw RemoteApiException(response.statusCode);
+    }
+    const limit = 5 * 1024 * 1024;
+    if ((response.contentLength ?? 0) > limit) {
+      throw const RemoteApiException(413);
+    }
+    final bytes = BytesBuilder(copy: false);
+    await for (final chunk in response.stream.timeout(requestTimeout)) {
+      if (bytes.length + chunk.length > limit) {
+        throw const RemoteApiException(413);
+      }
+      if (DateTime.now().difference(started) > requestTimeout) {
+        throw const RemoteNetworkException();
+      }
+      bytes.add(chunk);
+    }
+    final result = bytes.takeBytes();
+    final media = PendingMedia(
+      id: '',
+      ownerUserId: '',
+      resourceType: CatalogResourceType.crafts,
+      resourceId: '',
+      bytes: result,
+      createdAt: DateTime.fromMillisecondsSinceEpoch(0),
+      mimeType: 'application/octet-stream',
+    );
+    final mime = media.detectedMimeType;
+    final jpeg =
+        result.length >= 3 &&
+        result[0] == 255 &&
+        result[1] == 216 &&
+        result[2] == 255;
+    if (mime != 'image/png' && mime != 'image/webp' && !jpeg) {
+      throw const RemoteApiException(422);
+    }
+    final codec = await ui.instantiateImageCodec(
+      result,
+      targetWidth: 1400,
+      targetHeight: 1400,
+      allowUpscaling: false,
+    );
+    try {
+      final frame = await codec.getNextFrame();
+      frame.image.dispose();
+    } finally {
+      codec.dispose();
+    }
+    return result;
+  }
+
+  @override
+  Future<Map<String, dynamic>> localities() async {
+    final response = await _request(http.Request('GET', _uri('/localities')));
+    _ensureSuccess(response);
+    return _jsonObject(response.body);
+  }
+
+  @override
+  Future<void> revokeToken(String token) async {
+    final response = await _request(
+      http.Request('POST', _uri('/logout'))
+        ..headers.addAll(_authorizedHeaders(token)),
+    );
+    if (response.statusCode != 401) _ensureSuccess(response);
   }
 
   Future<http.Response> _authorizedGet(
@@ -245,9 +348,18 @@ class RemoteCatalogApi implements CatalogRemoteClient {
       'sync_status',
       'sync_error',
       'legacy_unowned',
+      'local_cover_path',
+      'cover_url',
+      'cover_media_uuid',
+      'public_id',
+      'local_revision',
+      'photo_path',
     };
     return Map<String, dynamic>.fromEntries(
-      payload.entries.where((entry) => !localKeys.contains(entry.key)),
+      payload.entries.where(
+        (entry) =>
+            !localKeys.contains(entry.key) && !entry.key.startsWith('sync_'),
+      ),
     );
   }
 

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../auth/logout_button.dart';
+
 import '../../../core/theme/app_visual_identity.dart';
 import '../../../domain/offline_sync/offline_models.dart';
 import '../../../domain/provider_catalog/models.dart';
@@ -66,6 +68,7 @@ class _CookPanelBody extends StatelessWidget {
         : '${meals.first.reservedPortions} porções reservadas para ${meals.first.dishName}';
     return ProviderPageScaffold(
       title: 'Painel da Cozinheira',
+      showLogout: false,
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
         children: [
@@ -135,8 +138,28 @@ class _CookPanelBody extends StatelessWidget {
           else
             for (final meal in meals) ...[
               _MealCard(meal: meal, controller: controller),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  key: Key('edit-meal-${meal.id}'),
+                  onPressed: () => Navigator.push<void>(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          MealFormPage(controller: controller, initial: meal),
+                    ),
+                  ),
+                  icon: const Icon(Icons.edit_outlined),
+                  label: const Text('Editar oferta'),
+                ),
+              ),
               const SizedBox(height: 12),
             ],
+          const SizedBox(height: 20),
+          LogoutButton(
+            key: const Key('provider-logout'),
+            controller: controller,
+          ),
         ],
       ),
     );

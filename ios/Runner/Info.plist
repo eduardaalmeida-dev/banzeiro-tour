@@ -27,9 +27,9 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>O Banzeiro Tour usa a câmera para fotografar peças de artesanato.</string>
+	<string>O Banzeiro Tour usa a câmera para fotografar as ofertas dos prestadores.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>O Banzeiro Tour acessa suas fotos para adicionar imagens às peças de artesanato.</string>
+	<string>O Banzeiro Tour acessa suas fotos para adicionar capas às ofertas dos prestadores.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

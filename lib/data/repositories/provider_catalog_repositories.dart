@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import '../../domain/provider_catalog/models.dart';
 import '../local/local_database.dart';
 import 'offline_sync_repositories.dart';
+import 'catalog_image_repositories.dart';
 
 abstract interface class BoatTripRepository {
   Future<List<BoatTrip>> list();
@@ -108,7 +109,11 @@ class HiveCraftRepository implements CraftRepository {
 
   @override
   Future<Craft?> updateQuantity(String id, int quantity) async {
-    final raw = _database.crafts.get(id);
+    final raw = _database.crafts.get(
+      ownerUserId == null
+          ? id
+          : privateCatalogKey(_database.crafts, ownerUserId!, id),
+    );
     if (raw is! Map) {
       return null;
     }
@@ -152,7 +157,11 @@ class HiveMealRepository implements MealRepository {
 
   @override
   Future<Meal?> updateReservedPortions(String id, int reservedPortions) async {
-    final raw = _database.meals.get(id);
+    final raw = _database.meals.get(
+      ownerUserId == null
+          ? id
+          : privateCatalogKey(_database.meals, ownerUserId!, id),
+    );
     if (raw is! Map) {
       return null;
     }
@@ -212,6 +221,7 @@ class ProviderCatalogRepositories {
     required this.crafts,
     required this.meals,
     required this.craftImages,
+    this.catalogImages,
     this.ownerUserId,
     this.offlineCatalog,
   });
@@ -221,6 +231,7 @@ class ProviderCatalogRepositories {
   final CraftRepository crafts;
   final MealRepository meals;
   final CraftImageRepository craftImages;
+  final CatalogImageRepository? catalogImages;
   final String? ownerUserId;
   final OfflineCatalogRepository? offlineCatalog;
 
@@ -234,6 +245,9 @@ class ProviderCatalogRepositories {
     return ProviderCatalogRepositories(
       ownerUserId: ownerUserId,
       offlineCatalog: offlineCatalog,
+      catalogImages: ownerUserId == null
+          ? null
+          : CatalogImageRepository(database, ownerUserId: ownerUserId),
       boatTrips: HiveBoatTripRepository(
         database,
         ownerUserId: ownerUserId,

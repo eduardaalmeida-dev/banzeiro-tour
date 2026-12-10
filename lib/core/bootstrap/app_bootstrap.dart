@@ -28,7 +28,9 @@ abstract final class AppBootstrap {
     final providerCatalogRepositories =
         ProviderCatalogRepositories.fromDatabase(database);
     final offlineRepositories = OfflineSyncRepositories.fromDatabase(database);
-    final remote = RemoteCatalogApi(session: AuthSession());
+    await offlineRepositories.localities!.initialize();
+    final session = AuthSession();
+    final remote = RemoteCatalogApi(session: session);
     final dispatcher = SyncDispatcher(
       database: database,
       outbox: offlineRepositories.outbox,
@@ -49,6 +51,7 @@ abstract final class AppBootstrap {
             ownerUserId: ownerUserId,
           ),
       syncCoordinator: SyncCoordinator(
+        session: session,
         remote: remote,
         repositories: offlineRepositories,
         dispatcher: dispatcher,

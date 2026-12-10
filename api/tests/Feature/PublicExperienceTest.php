@@ -15,6 +15,71 @@ class PublicExperienceTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_public_projection_uses_offer_data_and_category_details_without_private_profile_data(): void
+    {
+        $models = [BoatTrip::class => 'barqueiro', Trail::class => 'guia', Craft::class => 'artesa', Meal::class => 'cozinheira'];
+        $items = [];
+        foreach ($models as $model => $role) {
+            $owner = $this->verifiedProvider($role, 'Prestador '.$role);
+            $owner->providerProfile->update(['service_description' => 'Descrição geral privada de teste']);
+            $items[] = $model::factory()->for($owner)->create([
+                'public_title' => 'Título público '.$role,
+                'offer_description' => 'Descrição exclusiva '.$role, 'community' => 'Tumbira',
+                ...($model === Trail::class ? ['price' => 87.50, 'gps_coordinates' => 'coordenadas-privadas'] : []),
+            ]);
+        }
+
+        $response = $this->getJson('/api/experiences')->assertOk()->assertJsonCount(4, 'data');
+
+        $data = collect($response->json('data'))->keyBy('id');
+        foreach ($items as $item) {
+            $public = $data[$item->publicId()];
+            $this->assertSame('Título público '.$item->user->profile_type, $public['title']);
+            $this->assertSame($item->offer_description, $public['description']);
+            $this->assertSame('Tumbira', $public['community']);
+            $this->assertSame(2, $public['identity_version']);
+            $this->assertTrue($public['provider_verified']);
+        }
+        $this->assertSame(87.5, $data[$items[1]->publicId()]['price']);
+        $this->assertSame('por pessoa', $data[$items[1]->publicId()]['price_unit']);
+        $this->assertSame($items[0]->departure_time, $data[$items[0]->publicId()]['details']['departure_time']);
+        $this->assertSame($items[1]->duration, $data[$items[1]->publicId()]['details']['duration']);
+        $this->assertSame($items[2]->raw_material, $data[$items[2]->publicId()]['details']['raw_material']);
+        $this->assertSame($items[3]->time_window, $data[$items[3]->publicId()]['details']['time_window']);
+        $encoded = json_encode($response->json(), JSON_UNESCAPED_UNICODE);
+        foreach (['email', 'phone', 'owner_user_id', 'professional_metadata', 'gps_coordinates', 'coordenadas-privadas', 'Descrição geral privada de teste'] as $privateValue) {
+            $this->assertStringNotContainsString($privateValue, $encoded);
+        }
+    }
+
+    public function test_public_legacy_trail_keeps_unknown_offer_data_null_and_provider_changes_refresh_timestamp(): void
+    {
+        $this->travelTo(now()->setDate(2026, 12, 1)->startOfDay());
+        $owner = $this->verifiedProvider('guia', 'Guia original');
+        $trail = Trail::factory()->for($owner)->create(['updated_at' => '2026-12-01 00:00:00']);
+        $owner->forceFill(['name' => 'Guia atualizado', 'updated_at' => '2026-12-10 00:00:00'])->save(['timestamps' => false]);
+
+        $response = $this->getJson('/api/experiences')->assertOk();
+
+        $response->assertJsonPath('data.0.title', $trail->name)->assertJsonPath('data.0.description', null)
+            ->assertJsonPath('data.0.community', null)->assertJsonPath('data.0.price', null)
+            ->assertJsonPath('data.0.provider_name', 'Guia atualizado')
+            ->assertJsonPath('data.0.updated_at', '2026-12-10T00:00:00.000000Z');
+    }
+
+    public function test_public_identity_distinguishes_offers_with_the_same_client_uuid_from_different_owners(): void
+    {
+        $firstOwner = $this->verifiedProvider('guia', 'Primeiro guia');
+        $secondOwner = $this->verifiedProvider('guia', 'Segundo guia');
+        $sharedUuid = fake()->uuid();
+        Trail::factory()->for($firstOwner)->create(['client_uuid' => $sharedUuid]);
+        Trail::factory()->for($secondOwner)->create(['client_uuid' => $sharedUuid]);
+
+        $response = $this->getJson('/api/experiences?category=trails')->assertOk()->assertJsonCount(2, 'data');
+
+        $this->assertNotSame($response->json('data.0.id'), $response->json('data.1.id'));
+    }
+
     public function test_public_feed_only_returns_published_items_from_verified_providers(): void
     {
         $boatman = $this->verifiedProvider('barqueiro', 'Raimundo Rio Negro');
@@ -30,8 +95,8 @@ class PublicExperienceTest extends TestCase
         $this->getJson('/api/experiences')
             ->assertOk()
             ->assertJsonCount(2, 'data')
-            ->assertJsonFragment(['id' => "boat-trips:{$boatTrip->client_uuid}"])
-            ->assertJsonFragment(['id' => "trails:{$trail->client_uuid}"])
+            ->assertJsonFragment(['id' => "boat-trips:{$boatTrip->public_uuid}"])
+            ->assertJsonFragment(['id' => "trails:{$trail->public_uuid}"])
             ->assertJsonMissingPath('data.0.email')
             ->assertJsonMissingPath('data.0.phone')
             ->assertJsonMissingPath('data.0.professional_metadata');
@@ -61,8 +126,8 @@ class PublicExperienceTest extends TestCase
         $this->getJson('/api/experiences')
             ->assertOk()
             ->assertJsonCount(1, 'data')
-            ->assertJsonFragment(['id' => "trails:{$publishedTrail->client_uuid}"])
-            ->assertJsonMissing(['id' => "trails:{$draftTrail->client_uuid}"]);
+            ->assertJsonFragment(['id' => "trails:{$publishedTrail->public_uuid}"])
+            ->assertJsonMissing(['id' => "trails:{$draftTrail->public_uuid}"]);
     }
 
     public function test_public_feed_filters_searches_and_advances_cursor_without_duplicates(): void
@@ -75,7 +140,7 @@ class PublicExperienceTest extends TestCase
         $this->getJson('/api/experiences?category=boats')
             ->assertOk()
             ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.id', "boat-trips:{$boatTrip->client_uuid}");
+            ->assertJsonPath('data.0.id', "boat-trips:{$boatTrip->public_uuid}");
 
         $this->getJson('/api/experiences?query=raimundo')
             ->assertOk()

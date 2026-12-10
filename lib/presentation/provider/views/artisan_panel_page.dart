@@ -2,6 +2,8 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
+import '../../auth/logout_button.dart';
+
 import '../../../core/theme/app_visual_identity.dart';
 import '../../../domain/offline_sync/offline_models.dart';
 import '../../../domain/provider_catalog/models.dart';
@@ -69,6 +71,7 @@ class _ArtisanPanelBody extends StatelessWidget {
     );
     return ProviderPageScaffold(
       title: 'Painel da Artesã',
+      showLogout: false,
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
         children: [
@@ -141,6 +144,11 @@ class _ArtisanPanelBody extends StatelessWidget {
                     _CraftCard(craft: crafts[index], controller: controller),
               ),
             ),
+          const SizedBox(height: 20),
+          LogoutButton(
+            key: const Key('provider-logout'),
+            controller: controller,
+          ),
         ],
       ),
     );
@@ -164,7 +172,28 @@ class _CraftCard extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _CraftImage(controller: controller, craft: craft),
+        Stack(
+          children: [
+            _CraftImage(controller: controller, craft: craft),
+            Positioned(
+              top: 4,
+              right: 4,
+              child: IconButton(
+                key: Key('edit-craft-${craft.id}'),
+                tooltip: 'Editar oferta',
+                onPressed: () => Navigator.push<void>(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        CraftFormPage(controller: controller, initial: craft),
+                  ),
+                ),
+                icon: const Icon(Icons.edit_outlined),
+                style: IconButton.styleFrom(backgroundColor: Colors.white),
+              ),
+            ),
+          ],
+        ),
         Expanded(
           child: Padding(
             padding: const EdgeInsets.all(12),
@@ -247,14 +276,20 @@ class _CraftImageState extends State<_CraftImage> {
   @override
   void initState() {
     super.initState();
-    _image = widget.controller.craftImage(widget.craft.photoPath);
+    _image = widget.controller.craftImage(
+      widget.craft.presentation.localCoverPath ?? widget.craft.photoPath,
+    );
   }
 
   @override
   void didUpdateWidget(covariant _CraftImage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.craft.photoPath != widget.craft.photoPath) {
-      _image = widget.controller.craftImage(widget.craft.photoPath);
+    if (oldWidget.craft.photoPath != widget.craft.photoPath ||
+        oldWidget.craft.presentation.localCoverPath !=
+            widget.craft.presentation.localCoverPath) {
+      _image = widget.controller.craftImage(
+        widget.craft.presentation.localCoverPath ?? widget.craft.photoPath,
+      );
     }
   }
 

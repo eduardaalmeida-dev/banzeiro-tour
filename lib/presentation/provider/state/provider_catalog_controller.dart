@@ -62,6 +62,8 @@ class ProviderCatalogController extends ChangeNotifier {
   ProviderCatalogState<Meal> _meals = const ProviderCatalogState.loading();
   bool _isWriting = false;
   Object? _operationError;
+  int _generation = 0;
+  bool _active = true;
 
   ProviderCatalogState<BoatTrip> get boatTrips => _boatTrips;
   ProviderCatalogState<Trail> get trails => _trails;
@@ -77,11 +79,15 @@ class ProviderCatalogController extends ChangeNotifier {
     ProviderCatalogRepositories repositories,
   ) async {
     this.profile = profile;
+    _generation++;
+    _active = true;
     _repositories = repositories;
     await reload();
   }
 
   Future<void> reload() async {
+    if (!_active) return;
+    final generation = _generation;
     _boatTrips = const ProviderCatalogState.loading();
     _trails = const ProviderCatalogState.loading();
     _crafts = const ProviderCatalogState.loading();
@@ -90,18 +96,22 @@ class ProviderCatalogController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final repositories = _repositories ??= await _bootstrap();
+      final repositories = _repositories ?? await _bootstrap();
+      if (generation != _generation) return;
+      _repositories = repositories;
       final values = await Future.wait([
         repositories.boatTrips.list(),
         repositories.trails.list(),
         repositories.crafts.list(),
         repositories.meals.list(),
       ]);
+      if (generation != _generation) return;
       _boatTrips = _boatTrips.ready(values[0] as List<BoatTrip>);
       _trails = _trails.ready(values[1] as List<Trail>);
       _crafts = _crafts.ready(values[2] as List<Craft>);
       _meals = _meals.ready(values[3] as List<Meal>);
     } catch (error) {
+      if (generation != _generation) return;
       _boatTrips = _boatTrips.failure(error);
       _trails = _trails.failure(error);
       _crafts = _crafts.failure(error);
@@ -110,27 +120,97 @@ class ProviderCatalogController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> createBoatTrip(BoatTrip trip) => _write(() async {
-    final repositories = await _requireRepositories();
-    final pending = trip.copyWith(
-      syncMetadata: _pendingMetadata(trip.syncMetadata, repositories),
-    );
-    await repositories.boatTrips.save(pending);
-    _boatTrips = _boatTrips.ready([..._boatTrips.items, pending]);
-  });
+  void deactivateProfile() {
+    _generation++;
+    _active = false;
+    profile = null;
+    _repositories = null;
+    _clearPrivateState();
+    notifyListeners();
+  }
 
-  Future<void> createTrail(Trail trail) => _write(() async {
-    final repositories = await _requireRepositories();
-    final pending = trail.copyWith(
-      syncMetadata: _pendingMetadata(trail.syncMetadata, repositories),
+  void _clearPrivateState() {
+    _boatTrips = const ProviderCatalogState(
+      status: ProviderCatalogStatus.ready,
     );
-    await repositories.trails.save(pending);
-    _trails = _trails.ready([..._trails.items, pending]);
-  });
+    _trails = const ProviderCatalogState(status: ProviderCatalogStatus.ready);
+    _crafts = const ProviderCatalogState(status: ProviderCatalogStatus.ready);
+    _meals = const ProviderCatalogState(status: ProviderCatalogStatus.ready);
+    _operationError = null;
+  }
+
+  Future<void> createBoatTrip(BoatTrip trip, {Uint8List? imageBytes}) =>
+      _write(() async {
+        final generation = _generation;
+        final repositories = await _requireRepositories();
+        var pending = trip.copyWith(
+          syncMetadata: _pendingMetadata(trip.syncMetadata, repositories),
+        );
+        if (repositories.offlineCatalog != null) {
+          pending = BoatTrip.fromMap(
+            await repositories.offlineCatalog!.saveOffer(
+              CatalogResourceType.boatTrips,
+              trip.id,
+              pending.toMap(),
+              imageBytes: imageBytes,
+            ),
+          );
+        } else {
+          await repositories.boatTrips.save(pending);
+        }
+        if (generation != _generation) return;
+        _boatTrips = _boatTrips.ready([
+          ..._boatTrips.items.where((item) => item.id != pending.id),
+          pending,
+        ]);
+      });
+
+  Future<void> createTrail(Trail trail, {Uint8List? imageBytes}) =>
+      _write(() async {
+        final generation = _generation;
+        final repositories = await _requireRepositories();
+        var pending = trail.copyWith(
+          syncMetadata: _pendingMetadata(trail.syncMetadata, repositories),
+        );
+        if (repositories.offlineCatalog != null) {
+          pending = Trail.fromMap(
+            await repositories.offlineCatalog!.saveOffer(
+              CatalogResourceType.trails,
+              trail.id,
+              pending.toMap(),
+              imageBytes: imageBytes,
+            ),
+          );
+        } else {
+          await repositories.trails.save(pending);
+        }
+        if (generation != _generation) return;
+        _trails = _trails.ready([
+          ..._trails.items.where((item) => item.id != pending.id),
+          pending,
+        ]);
+      });
 
   Future<void> createCraft(Craft craft, {Uint8List? imageBytes}) => _write(
     () async {
+      final generation = _generation;
       final repositories = await _requireRepositories();
+      if (repositories.offlineCatalog != null) {
+        final pending = Craft.fromMap(
+          await repositories.offlineCatalog!.saveOffer(
+            CatalogResourceType.crafts,
+            craft.id,
+            craft.toMap(),
+            imageBytes: imageBytes,
+          ),
+        );
+        if (generation != _generation) return;
+        _crafts = _crafts.ready([
+          ..._crafts.items.where((item) => item.id != pending.id),
+          pending,
+        ]);
+        return;
+      }
       final withImage = imageBytes == null
           ? craft
           : craft.copyWith(
@@ -157,21 +237,43 @@ class ProviderCatalogController extends ChangeNotifier {
           ),
         );
       }
-      _crafts = _crafts.ready([..._crafts.items, pending]);
+      if (generation != _generation) return;
+      _crafts = _crafts.ready([
+        ..._crafts.items.where((item) => item.id != pending.id),
+        pending,
+      ]);
     },
   );
 
-  Future<void> createMeal(Meal meal) => _write(() async {
-    final repositories = await _requireRepositories();
-    final pending = meal.copyWith(
-      syncMetadata: _pendingMetadata(meal.syncMetadata, repositories),
-    );
-    await repositories.meals.save(pending);
-    _meals = _meals.ready([..._meals.items, pending]);
-  });
+  Future<void> createMeal(Meal meal, {Uint8List? imageBytes}) =>
+      _write(() async {
+        final generation = _generation;
+        final repositories = await _requireRepositories();
+        var pending = meal.copyWith(
+          syncMetadata: _pendingMetadata(meal.syncMetadata, repositories),
+        );
+        if (repositories.offlineCatalog != null) {
+          pending = Meal.fromMap(
+            await repositories.offlineCatalog!.saveOffer(
+              CatalogResourceType.meals,
+              meal.id,
+              pending.toMap(),
+              imageBytes: imageBytes,
+            ),
+          );
+        } else {
+          await repositories.meals.save(pending);
+        }
+        if (generation != _generation) return;
+        _meals = _meals.ready([
+          ..._meals.items.where((item) => item.id != pending.id),
+          pending,
+        ]);
+      });
 
   Future<void> updateCraftQuantity(String craftId, int value) =>
       _write(() async {
+        final generation = _generation;
         final repositories = await _requireRepositories();
         final updated = await repositories.crafts.updateQuantity(
           craftId,
@@ -180,6 +282,7 @@ class ProviderCatalogController extends ChangeNotifier {
         if (updated == null) {
           return;
         }
+        if (generation != _generation) return;
         _crafts = _crafts.ready(
           _crafts.items
               .map((craft) => craft.id == craftId ? updated : craft)
@@ -189,6 +292,7 @@ class ProviderCatalogController extends ChangeNotifier {
 
   Future<void> updateMealReservations(String mealId, int value) =>
       _write(() async {
+        final generation = _generation;
         final current = _meals.items
             .where((meal) => meal.id == mealId)
             .firstOrNull;
@@ -204,6 +308,7 @@ class ProviderCatalogController extends ChangeNotifier {
         if (updated == null) {
           return;
         }
+        if (generation != _generation) return;
         _meals = _meals.ready(
           _meals.items
               .map((meal) => meal.id == mealId ? updated : meal)
@@ -213,22 +318,54 @@ class ProviderCatalogController extends ChangeNotifier {
 
   Future<Uint8List?> craftImage(String photoPath) async {
     final repositories = _repositories;
+    final image = await repositories?.catalogImages?.read(photoPath);
+    if (image != null) return image;
     return repositories?.craftImages.read(photoPath);
   }
 
-  Future<ProviderCatalogRepositories> _requireRepositories() async =>
-      _repositories ??= await _bootstrap();
+  Future<void> rememberPhotoSelection(
+    CatalogResourceType type,
+    String itemId,
+  ) async {
+    await (await _requireRepositories()).offlineCatalog?.rememberPhotoSelection(
+      type,
+      itemId,
+    );
+  }
+
+  Future<Map<String, dynamic>?> pendingPhotoSelection(
+    CatalogResourceType type,
+  ) async => (await _requireRepositories()).offlineCatalog
+      ?.pendingPhotoSelection(type);
+
+  Future<ProviderCatalogRepositories> _requireRepositories() async {
+    if (!_active) throw StateError('A sessão foi encerrada. Entre novamente.');
+    return _repositories ??= await _bootstrap();
+  }
 
   CatalogSyncMetadata _pendingMetadata(
     CatalogSyncMetadata metadata,
     ProviderCatalogRepositories repositories,
-  ) => metadata.copyWith(
-    ownerUserId: repositories.ownerUserId,
-    status: CatalogSyncStatus.pending,
-    legacyUnowned: false,
-  );
+  ) {
+    final owner = repositories.ownerUserId ?? profile?.id;
+    if (owner != null &&
+        metadata.ownerUserId != null &&
+        metadata.ownerUserId != owner) {
+      throw StateError('A oferta pertence a outra conta.');
+    }
+    if (metadata.legacyUnowned) {
+      throw StateError('A oferta não tem autoria confirmada.');
+    }
+    return metadata.copyWith(
+      ownerUserId: owner,
+      status: CatalogSyncStatus.pending,
+      legacyUnowned: false,
+    );
+  }
 
   Future<void> _write(Future<void> Function() operation) async {
+    if (!_active) throw StateError('A sessão foi encerrada. Entre novamente.');
+    final generation = _generation;
     if (_isWriting) {
       throw StateError('Uma gravação já está em andamento.');
     }
@@ -238,9 +375,10 @@ class ProviderCatalogController extends ChangeNotifier {
     try {
       await operation();
     } catch (error) {
-      _operationError = error;
+      if (generation == _generation) _operationError = error;
       rethrow;
     } finally {
+      if (!_active) _clearPrivateState();
       _isWriting = false;
       notifyListeners();
     }

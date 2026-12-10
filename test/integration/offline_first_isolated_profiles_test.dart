@@ -154,6 +154,7 @@ class _VerifiedPublicRemote implements CatalogRemoteClient {
 
   @override
   Future<RemoteCatalogPageData> publicExperiences({
+    String? localityId,
     String? category,
     String? query,
     String? cursor,

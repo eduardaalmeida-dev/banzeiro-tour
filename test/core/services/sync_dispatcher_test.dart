@@ -10,6 +10,55 @@ import 'package:banzeiro_tour/domain/provider_catalog/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('server-managed craft photo path does not create a redundant update before media upload', () async {
+    final directory = await Directory.systemTemp.createTemp(
+      'craft-canonical-path-',
+    );
+    final database = await LocalDatabase.initialize(
+      storagePath: directory.path,
+    );
+    try {
+      final repositories = OfflineSyncRepositories.fromDatabase(database);
+      await OfflineCatalogRepository(database, ownerUserId: 'owner').saveCraft(
+        const Craft(
+          id: 'craft',
+          photoPath: CraftImagePath.placeholder,
+          name: 'Colar',
+          rawMaterial: CraftMaterial.naturalSeeds,
+          quantity: 3,
+          price: 45,
+        ),
+      );
+      final remote = _FakeRemote([
+        <String, dynamic>{
+          'id': 1,
+          'client_uuid': 'craft',
+          'version': 1,
+          'publication_state': 'published',
+          'data': {
+            'name': 'Colar',
+            'photo_path': null,
+            'raw_material': 'Sementes Naturais',
+            'quantity': 3,
+            'price': '45.00',
+          },
+        },
+      ]);
+      final result = await SyncDispatcher(
+        database: database,
+        outbox: repositories.outbox,
+        pendingMedia: repositories.pendingMedia,
+        remote: remote,
+      ).dispatch('owner');
+      expect(result.synchronized, 1);
+      expect(database.syncOutbox.values, isEmpty);
+      expect(remote.upsertedClientUuids, ['craft']);
+      expect(database.crafts.get('craft')['sync_status'], 'synced');
+    } finally {
+      await database.close();
+      await directory.delete(recursive: true);
+    }
+  });
   test(
     'retries a failed operation in order without duplicating the catalog item',
     () async {
@@ -169,6 +218,7 @@ class _FakeRemote implements CatalogRemoteClient {
 
   @override
   Future<RemoteCatalogPageData> publicExperiences({
+    String? localityId,
     String? category,
     String? query,
     String? cursor,

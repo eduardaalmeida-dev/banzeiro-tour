@@ -14,9 +14,15 @@ class LocalDatabase {
     required this.syncMeta,
     required this.pendingMedia,
     required this.legacyCatalogRecords,
+    required this.catalogImages,
+    required this.publicExperienceImages,
+    required this.localities,
   });
 
-  static const schemaVersion = 2;
+  static const schemaVersion = 4;
+  static const localitiesBox = 'localities';
+  static const catalogImagesBox = 'catalog_images';
+  static const publicExperienceImagesBox = 'public_experience_images';
   static const _schemaMetaBox = 'schema_meta';
   static const boatTripsBox = 'boat_trips';
   static const trailsBox = 'trails';
@@ -43,6 +49,9 @@ class LocalDatabase {
   final Box<dynamic> syncMeta;
   final Box<dynamic> pendingMedia;
   final Box<dynamic> legacyCatalogRecords;
+  final Box<dynamic> catalogImages;
+  final Box<dynamic> publicExperienceImages;
+  final Box<dynamic> localities;
 
   static Future<LocalDatabase> initialize({String? storagePath}) async {
     if (storagePath == null) {
@@ -55,7 +64,7 @@ class LocalDatabase {
     final version = _readVersion(schemaMeta.get(_schemaVersionKey));
     await _migrate(schemaMeta, version);
 
-    return LocalDatabase._(
+    final database = LocalDatabase._(
       schemaMeta: schemaMeta,
       boatTrips: await _openBox(boatTripsBox),
       trails: await _openBox(trailsBox),
@@ -68,7 +77,12 @@ class LocalDatabase {
       syncMeta: await _openBox(syncMetaBox),
       pendingMedia: await _openBox(pendingMediaBox),
       legacyCatalogRecords: await _openBox(legacyCatalogRecordsBox),
+      catalogImages: await _openBox(catalogImagesBox),
+      publicExperienceImages: await _openBox(publicExperienceImagesBox),
+      localities: await _openBox(localitiesBox),
     );
+    await database.recoverPendingWrites();
+    return database;
   }
 
   static Future<void> _migrate(Box<dynamic> schemaMeta, int fromVersion) async {
@@ -117,6 +131,42 @@ class LocalDatabase {
       await schemaMeta.put(_schemaVersionKey, current);
     }
 
+    if (current < 3) {
+      final images = await _openBox(catalogImagesBox);
+      await _openBox(publicExperienceImagesBox);
+      final oldImages = await _openBox(craftImagesBox);
+      final crafts = await _openBox(craftsBox);
+      for (final entry in crafts.toMap().entries) {
+        if (entry.value is! Map) continue;
+        final record = Map<dynamic, dynamic>.from(entry.value as Map);
+        final owner = record['owner_user_id']?.toString();
+        final path = record['photo_path']?.toString() ?? '';
+        if (owner == null ||
+            owner.isEmpty ||
+            record['legacy_unowned'] == true ||
+            !path.startsWith('hive://craft-images/$owner:') ||
+            record['local_cover_path'] != null) {
+          continue;
+        }
+        final bytes = oldImages.get(path.split('/').last);
+        if (bytes == null) continue;
+        final key = '$owner:crafts:${entry.key}:legacy';
+        await images.put(key, bytes);
+        await crafts.put(entry.key, {
+          ...record,
+          'local_cover_path': 'hive://catalog-images/$key',
+        });
+      }
+      current = 3;
+      await schemaMeta.put(_schemaVersionKey, current);
+    }
+
+    if (current < 4) {
+      await _openBox(localitiesBox);
+      current = 4;
+      await schemaMeta.put(_schemaVersionKey, current);
+    }
+
     if (current > schemaVersion) {
       throw StateError(
         'A base local requer uma versão mais recente do aplicativo.',
@@ -136,4 +186,62 @@ class LocalDatabase {
   };
 
   Future<void> close() => Hive.close();
+
+  Box<dynamic> catalogBox(String name) => switch (name) {
+    boatTripsBox => boatTrips,
+    trailsBox => trails,
+    craftsBox => crafts,
+    mealsBox => meals,
+    _ => throw StateError('Catálogo inválido.'),
+  };
+
+  Future<void> applyCatalogIntent(
+    Map<dynamic, dynamic> intent, {
+    Future<void> Function(String)? checkpoint,
+  }) async {
+    final image = intent['image'];
+    if (image is Map) {
+      await catalogImages.put(image['key'], image['bytes']);
+      await checkpoint?.call('image');
+    }
+    final media = intent['media'];
+    if (media is Map) {
+      await pendingMedia.put(media['id'], media);
+      await checkpoint?.call('media');
+    }
+    await catalogBox(intent['box'] as String)
+        .put(intent['key'], intent['record']);
+    await checkpoint?.call('catalog');
+    for (final operation in (intent['operations'] as List).cast<Map>()) {
+      await syncOutbox.put(operation['id'], operation);
+    }
+    for (final obsolete in intent['remove_operations'] as List) {
+      await syncOutbox.delete(obsolete);
+    }
+    await checkpoint?.call('outbox');
+    await Future.wait([
+      catalogImages.flush(),
+      pendingMedia.flush(),
+      syncOutbox.flush(),
+      catalogBox(intent['box'] as String).flush(),
+    ]);
+  }
+
+  Future<void> recoverPendingWrites() async {
+    for (final entry in syncMeta.toMap().entries) {
+      if (entry.key.toString().startsWith('catalog_intent:') &&
+          entry.value is Map) {
+        await applyCatalogIntent(entry.value as Map);
+        await syncMeta.delete(entry.key);
+      }
+    }
+    for (final entry in syncOutbox.toMap().entries) {
+      if (entry.value is Map && (entry.value as Map)['status'] == 'syncing') {
+        await syncOutbox.put(entry.key, {
+          ...Map<dynamic, dynamic>.from(entry.value as Map),
+          'status': 'pending',
+        });
+      }
+    }
+  }
 }

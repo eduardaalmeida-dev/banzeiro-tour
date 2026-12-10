@@ -76,6 +76,20 @@ class PublicExperience {
     this.priceUnit,
     this.availability,
     this.updatedAt,
+    this.community,
+    this.localityId,
+    this.localityName,
+    this.municipalityId,
+    this.municipalityName,
+    this.localityCatalogVersion,
+    this.providerRole,
+    this.providerVerified = false,
+    this.details = const {},
+    this.imageRevision,
+    this.cachedAt,
+    this.legacyId,
+    this.identityVersion = 2,
+    this.projectionSchemaVersion = 1,
   });
 
   final String id;
@@ -89,12 +103,44 @@ class PublicExperience {
   final String? priceUnit;
   final String? availability;
   final DateTime? updatedAt;
+  final String? community;
+  final String? localityId;
+  final String? localityName;
+  final String? municipalityId;
+  final String? municipalityName;
+  final int? localityCatalogVersion;
+
+  bool matchesLocality(String? id) =>
+      id == null || localityId == id || municipalityId == id;
+  final String? providerRole;
+  final bool providerVerified;
+  final Map<String, dynamic> details;
+  final String? imageRevision;
+  final DateTime? cachedAt;
+  final String? legacyId;
+  final int identityVersion;
+  final int projectionSchemaVersion;
 
   Map<String, dynamic> toMap() => {
     'id': id,
     'category': category,
     'title': title,
     'provider_name': providerName,
+    'identity_version': identityVersion,
+    'projection_schema_version': projectionSchemaVersion,
+    if (community != null) 'community': community,
+    if (localityId != null) 'locality_id': localityId,
+    if (localityName != null) 'locality_name': localityName,
+    if (municipalityId != null) 'municipality_id': municipalityId,
+    if (municipalityName != null) 'municipality_name': municipalityName,
+    if (localityCatalogVersion != null)
+      'locality_catalog_version': localityCatalogVersion,
+    if (providerRole != null) 'provider_role': providerRole,
+    'provider_verified': providerVerified,
+    'details': details,
+    if (imageRevision != null) 'image_revision': imageRevision,
+    if (legacyId != null) 'legacy_id': legacyId,
+    if (cachedAt != null) 'cached_at': cachedAt!.toIso8601String(),
     if (subtitle != null) 'subtitle': subtitle,
     if (description != null) 'description': description,
     if (imageUrl != null) 'image_url': imageUrl,
@@ -111,12 +157,32 @@ class PublicExperience {
         title: _string(map['title']),
         providerName: _string(map['provider_name']),
         subtitle: _optionalString(map['subtitle']),
-        description: _optionalString(map['description']),
+        description: _nonNegativeInt(map['projection_schema_version']) >= 1
+            ? _optionalString(map['description'])
+            : null,
         imageUrl: _optionalString(map['image_url']),
         price: _doubleOrNull(map['price']),
         priceUnit: _optionalString(map['price_unit']),
         availability: _optionalString(map['availability']),
         updatedAt: _date(map['updated_at']),
+        community: _optionalString(map['community']),
+        localityId: _optionalString(map['locality_id']),
+        localityName: _optionalString(map['locality_name']),
+        municipalityId: _optionalString(map['municipality_id']),
+        municipalityName: _optionalString(map['municipality_name']),
+        localityCatalogVersion: map['locality_catalog_version'] == null
+            ? null
+            : _nonNegativeInt(map['locality_catalog_version']),
+        providerRole: _optionalString(map['provider_role']),
+        providerVerified: map['provider_verified'] == true,
+        details: Map.unmodifiable(_map(map['details'])),
+        imageRevision: _optionalString(map['image_revision']),
+        cachedAt: _date(map['cached_at']),
+        legacyId: _optionalString(map['legacy_id']),
+        identityVersion: _nonNegativeInt(map['identity_version']),
+        projectionSchemaVersion: _nonNegativeInt(
+          map['projection_schema_version'],
+        ),
       );
 }
 
@@ -220,6 +286,7 @@ class PendingMedia {
     required this.createdAt,
     this.mimeType = 'image/jpeg',
     this.uploaded = false,
+    this.itemVersion,
   });
 
   final String id;
@@ -230,6 +297,29 @@ class PendingMedia {
   final DateTime createdAt;
   final String mimeType;
   final bool uploaded;
+  final int? itemVersion;
+
+  String get detectedMimeType {
+    if (bytes.length >= 8 &&
+        bytes[0] == 137 &&
+        bytes[1] == 80 &&
+        bytes[2] == 78 &&
+        bytes[3] == 71) {
+      return 'image/png';
+    }
+    if (bytes.length >= 12 &&
+        String.fromCharCodes(bytes.take(4)) == 'RIFF' &&
+        String.fromCharCodes(bytes.skip(8).take(4)) == 'WEBP') {
+      return 'image/webp';
+    }
+    return mimeType;
+  }
+
+  String get fileExtension => switch (detectedMimeType) {
+    'image/png' => 'png',
+    'image/webp' => 'webp',
+    _ => 'jpg',
+  };
 
   Map<String, dynamic> toMap() => {
     'id': id,
@@ -240,6 +330,7 @@ class PendingMedia {
     'created_at': createdAt.toIso8601String(),
     'mime_type': mimeType,
     'uploaded': uploaded,
+    if (itemVersion != null) 'item_version': itemVersion,
   };
 
   factory PendingMedia.fromMap(Map<dynamic, dynamic> map) => PendingMedia(
@@ -254,6 +345,9 @@ class PendingMedia {
         _date(map['created_at']) ?? DateTime.fromMillisecondsSinceEpoch(0),
     mimeType: _string(map['mime_type'], fallback: 'image/jpeg'),
     uploaded: map['uploaded'] == true,
+    itemVersion: map['item_version'] == null
+        ? null
+        : _nonNegativeInt(map['item_version']),
   );
 }
 

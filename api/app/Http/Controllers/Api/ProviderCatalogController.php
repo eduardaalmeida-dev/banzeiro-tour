@@ -7,12 +7,14 @@ use App\Http\Requests\UpsertCatalogItemRequest;
 use App\Http\Resources\CatalogItemResource;
 use App\Models\BoatTrip;
 use App\Models\Craft;
+use App\Models\Locality;
 use App\Models\Meal;
 use App\Models\Trail;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
@@ -39,6 +41,7 @@ class ProviderCatalogController extends Controller
         $offset = $validated['cursor'] ?? 0;
         $perPage = $validated['per_page'] ?? 20;
         $items = $catalog['model']::query()
+            ->with(['coverMedia', 'locality.parent'])
             ->where('user_id', $request->user()->id)
             ->latest('updated_at')
             ->skip($offset)
@@ -86,29 +89,35 @@ class ProviderCatalogController extends Controller
             ]);
         }
 
-        $item = $catalog['model']::query()
-            ->where('user_id', $request->user()->id)
-            ->where('client_uuid', $clientUuid)
-            ->firstOrFail();
-        Gate::forUser($request->user())->authorize('update', $item);
+        return DB::transaction(function () use ($catalog, $request, $clientUuid, $payload): JsonResponse {
+            $item = $catalog['model']::query()
+                ->where('user_id', $request->user()->id)
+                ->where('client_uuid', $clientUuid)
+                ->lockForUpdate()
+                ->firstOrFail();
+            Gate::forUser($request->user())->authorize('update', $item);
 
-        if ($item->version !== $payload['version']) {
-            return response()->json([
-                'message' => 'O item foi alterado em outro dispositivo.',
-                'current' => (new CatalogItemResource($item))->resolve($request),
-            ], 409);
-        }
+            if ($item->version !== $payload['version']) {
+                return response()->json([
+                    'message' => 'O item foi alterado em outro dispositivo.',
+                    'current' => (new CatalogItemResource($item))->resolve($request),
+                ], 409);
+            }
 
-        $item->fill(Arr::except($payload, ['version']));
-        $item->version++;
+            if ($item->locality_id !== null && ! array_key_exists('locality_id', $payload)) {
+                $payload['community'] = $item->locality->displayName();
+            }
+            $item->fill(Arr::except($payload, ['version']));
+            $item->version++;
 
-        if ($item->publication_state === 'published' && $item->published_at === null) {
-            $item->published_at = now();
-        }
+            if ($item->publication_state === 'published' && $item->published_at === null) {
+                $item->published_at = now();
+            }
 
-        $item->save();
+            $item->save();
 
-        return (new CatalogItemResource($item->refresh()))->response();
+            return (new CatalogItemResource($item->refresh()))->response();
+        });
     }
 
     /**
@@ -125,6 +134,10 @@ class ProviderCatalogController extends Controller
      */
     private function payload(array $validated): array
     {
+        if (isset($validated['locality_id'])) {
+            $validated['community'] = Locality::findOrFail($validated['locality_id'])->displayName();
+        }
+
         return $validated;
     }
 

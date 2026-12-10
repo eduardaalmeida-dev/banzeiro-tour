@@ -4,10 +4,12 @@ import 'package:banzeiro_tour/presentation/provider/views/artisan_panel_page.dar
 import 'package:banzeiro_tour/presentation/provider/views/boatman_panel_page.dart';
 import 'package:banzeiro_tour/presentation/provider/views/cook_panel_page.dart';
 import 'package:banzeiro_tour/presentation/provider/views/guide_panel_page.dart';
+import 'package:banzeiro_tour/presentation/provider/views/catalog_forms/provider_form_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/provider_catalog_fakes.dart';
+import '../../../support/locality_selection.dart';
 
 void main() {
   testWidgets('scoped provider panel renders an empty local catalog', (
@@ -65,7 +67,19 @@ void main() {
     await tester.tap(find.byKey(const Key('boatman-add-trip')));
     await tester.pumpAndSettle();
 
-    final fields = find.byType(TextFormField);
+    for (final entry in {
+      'offer-title': 'Travessia comunitária',
+      'offer-description': 'Descrição da travessia cadastrada',
+    }.entries) {
+      final field = find.byKey(Key(entry.key));
+      await tester.ensureVisible(field);
+      await tester.enterText(field, entry.value);
+    }
+    await selectTumbira(tester);
+    final fields = find.descendant(
+      of: find.byType(CatalogTextField),
+      matching: find.byType(TextFormField),
+    );
     await tester.enterText(fields.at(1), 'Manaus');
     await tester.enterText(fields.at(2), 'Tumbira');
     await tester.enterText(fields.at(3), '90');

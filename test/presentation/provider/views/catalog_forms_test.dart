@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:banzeiro_tour/domain/provider_catalog/models.dart';
+import 'package:banzeiro_tour/presentation/provider/views/catalog_forms/provider_form_widgets.dart';
 import 'package:banzeiro_tour/presentation/provider/state/provider_catalog_controller.dart';
 import 'package:banzeiro_tour/presentation/provider/views/catalog_forms/boat_trip_form_page.dart';
 import 'package:banzeiro_tour/presentation/provider/views/catalog_forms/craft_form_page.dart';
@@ -12,6 +13,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../support/provider_catalog_fakes.dart';
+import '../../../support/offer_test_data.dart';
+import '../../../support/locality_selection.dart';
 
 void main() {
   testWidgets(
@@ -30,7 +33,11 @@ void main() {
       await tester.pump();
       expect(find.text('Informe a origem.'), findsOneWidget);
 
-      final fields = find.byType(TextFormField);
+      await _fillPresentation(tester);
+      final fields = find.descendant(
+        of: find.byType(CatalogTextField),
+        matching: find.byType(TextFormField),
+      );
       await tester.enterText(fields.at(1), 'Manaus');
       await tester.enterText(fields.at(2), 'Tumbira');
       await tester.enterText(fields.at(3), '90,00');
@@ -52,7 +59,11 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(home: BoatTripFormPage(controller: controller)),
     );
-    final fields = find.byType(TextFormField);
+    await _fillPresentation(tester);
+    final fields = find.descendant(
+      of: find.byType(CatalogTextField),
+      matching: find.byType(TextFormField),
+    );
     await tester.enterText(fields.at(1), 'Manaus');
     await tester.enterText(fields.at(2), 'Tumbira');
     await tester.enterText(fields.at(3), '90');
@@ -66,6 +77,16 @@ void main() {
       'Manaus',
     );
     expect(controller.boatTrips.items, isEmpty);
+    expect(
+      find.text('Salvo localmente. Pendente de sincronização.'),
+      findsNothing,
+    );
+    fakes.boatTripRepository.saveError = null;
+    await tester.tap(find.byKey(const Key('catalog-form-submit')));
+    await tester.pump();
+    await tester.pump();
+    expect(controller.boatTrips.items, hasLength(1));
+    expect(controller.boatTrips.items.single.origin, 'Manaus');
   });
 
   testWidgets('blocks a duplicate submit while an offline write is pending', (
@@ -79,7 +100,11 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(home: BoatTripFormPage(controller: controller)),
     );
-    final fields = find.byType(TextFormField);
+    await _fillPresentation(tester);
+    final fields = find.descendant(
+      of: find.byType(CatalogTextField),
+      matching: find.byType(TextFormField),
+    );
     await tester.enterText(fields.at(1), 'Manaus');
     await tester.enterText(fields.at(2), 'Tumbira');
     await tester.enterText(fields.at(3), '90');
@@ -89,6 +114,10 @@ void main() {
     await tester.pump();
 
     expect(fakes.boatTripRepository.saveCalls, 1);
+    expect(
+      find.text('Salvo localmente. Pendente de sincronização.'),
+      findsNothing,
+    );
     fakes.boatTripRepository.pendingSave!.complete();
     await tester.pump();
     await tester.pump();
@@ -103,7 +132,11 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(home: TrailFormPage(controller: controller)),
     );
-    final fields = find.byType(TextFormField);
+    await _fillPresentation(tester);
+    final fields = find.descendant(
+      of: find.byType(CatalogTextField),
+      matching: find.byType(TextFormField),
+    );
     await tester.enterText(fields.at(0), 'Trilha do Rio');
     await tester.enterText(fields.at(1), '2h');
     await tester.tap(find.byKey(const Key('catalog-form-submit')));
@@ -123,10 +156,17 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(home: TrailFormPage(controller: controller)),
     );
+    await tester.ensureVisible(
+      find.text('Capturar Coordenadas GPS (Sem Internet)'),
+    );
     await tester.tap(find.text('Capturar Coordenadas GPS (Sem Internet)'));
     await tester.pump(const Duration(milliseconds: 900));
 
-    final fields = find.byType(TextFormField);
+    await _fillPresentation(tester);
+    final fields = find.descendant(
+      of: find.byType(CatalogTextField),
+      matching: find.byType(TextFormField),
+    );
     await tester.enterText(fields.at(0), 'Trilha do Rio');
     await tester.enterText(fields.at(1), '2h');
     await tester.tap(find.byKey(const Key('catalog-form-submit')));
@@ -145,7 +185,7 @@ void main() {
     final fakes = FakeProviderCatalogRepositories();
     final controller = ProviderCatalogController.withRepositories(fakes.value);
     await controller.initialize();
-    final imageBytes = Uint8List.fromList(_onePixelPng);
+    final imageBytes = offerPng;
     final photoPicker = _FakeCraftPhotoPicker(imageBytes);
 
     await tester.pumpWidget(
@@ -153,10 +193,19 @@ void main() {
         home: CraftFormPage(controller: controller, photoPicker: photoPicker),
       ),
     );
-    await tester.tap(find.text('Escolher da galeria'));
-    await tester.pump();
+    await tester.ensureVisible(find.text('Escolher da galeria'));
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Escolher da galeria'));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Sementes Naturais'));
     await tester.tap(find.text('Sementes Naturais'));
-    final fields = find.byType(TextFormField);
+    await _fillPresentation(tester);
+    final fields = find.descendant(
+      of: find.byType(CatalogTextField),
+      matching: find.byType(TextFormField),
+    );
     await tester.enterText(fields.at(0), 'Colar de Jarina');
     await tester.enterText(fields.at(1), '45');
     await tester.tap(find.byKey(const Key('catalog-form-submit')));
@@ -181,7 +230,11 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(home: MealFormPage(controller: controller)),
     );
-    final fields = find.byType(TextFormField);
+    await _fillPresentation(tester);
+    final fields = find.descendant(
+      of: find.byType(CatalogTextField),
+      matching: find.byType(TextFormField),
+    );
     await tester.enterText(fields.at(0), 'Peixe Moqueado');
     await tester.enterText(fields.at(1), '45');
     await tester.tap(find.byKey(const Key('catalog-form-submit')));
@@ -191,6 +244,26 @@ void main() {
     expect(controller.meals.items, hasLength(1));
     expect(controller.meals.items.single.reservedPortions, 0);
   });
+}
+
+Future<void> _fillPresentation(WidgetTester tester) async {
+  for (final entry in {
+    'offer-title': 'Experiência comunitária',
+    'offer-description': 'Descrição própria cadastrada',
+  }.entries) {
+    final field = find.byKey(Key(entry.key));
+    await tester.ensureVisible(field);
+    await tester.enterText(field, entry.value);
+  }
+  await selectTumbira(tester);
+  final price = find.descendant(
+    of: find.byKey(const Key('trail-price')),
+    matching: find.byType(TextFormField),
+  );
+  if (price.evaluate().isNotEmpty) {
+    await tester.ensureVisible(price);
+    await tester.enterText(price, '87,50');
+  }
 }
 
 class _FakeCraftPhotoPicker implements CraftPhotoPicker {
@@ -204,74 +277,3 @@ class _FakeCraftPhotoPicker implements CraftPhotoPicker {
   @override
   Future<Uint8List?> recoverLostImage() async => null;
 }
-
-const _onePixelPng = <int>[
-  137,
-  80,
-  78,
-  71,
-  13,
-  10,
-  26,
-  10,
-  0,
-  0,
-  0,
-  13,
-  73,
-  72,
-  68,
-  82,
-  0,
-  0,
-  0,
-  1,
-  0,
-  0,
-  0,
-  1,
-  8,
-  4,
-  0,
-  0,
-  0,
-  181,
-  28,
-  12,
-  2,
-  0,
-  0,
-  0,
-  11,
-  73,
-  68,
-  65,
-  84,
-  120,
-  218,
-  99,
-  252,
-  255,
-  31,
-  0,
-  2,
-  235,
-  1,
-  245,
-  143,
-  73,
-  204,
-  29,
-  0,
-  0,
-  0,
-  0,
-  73,
-  69,
-  78,
-  68,
-  174,
-  66,
-  96,
-  130,
-];

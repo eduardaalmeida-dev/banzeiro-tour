@@ -18,9 +18,15 @@ class CatalogItemResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        $cover = $this->resource->coverMedia;
+        if ($cover !== null && ! $cover->matchesItem($this->resource)) {
+            $cover = null;
+        }
+
         return [
             'id' => $this->resource->id,
             'client_uuid' => $this->resource->client_uuid,
+            'public_id' => $this->resource->publicId(),
             'type' => match (true) {
                 $this->resource instanceof BoatTrip => 'boat-trips',
                 $this->resource instanceof Trail => 'trails',
@@ -28,7 +34,18 @@ class CatalogItemResource extends JsonResource
                 $this->resource instanceof Meal => 'meals',
                 default => null,
             },
-            'data' => $this->operationalData(),
+            'data' => [
+                ...$this->operationalData(),
+                'public_title' => $this->resource->public_title,
+                'offer_description' => $this->resource->offer_description,
+                'community' => $this->resource->locality?->displayName() ?? $this->resource->community,
+                'locality_id' => $this->resource->locality_id,
+                'location_version' => $this->resource->location_version,
+                'price_unit' => $this->resource->price_unit,
+                'presentation_version' => $this->resource->presentation_version,
+                'cover_media_uuid' => $cover?->client_uuid,
+                'cover_url' => $cover?->coverUrl($this->resource),
+            ],
             'publication_state' => $this->resource->publication_state,
             'published_at' => $this->resource->published_at?->toISOString(),
             'version' => $this->resource->version,
@@ -57,6 +74,7 @@ class CatalogItemResource extends JsonResource
                 'duration' => $this->resource->duration,
                 'gps_coordinates' => $this->resource->gps_coordinates,
                 'max_people' => $this->resource->max_people,
+                'price' => $this->resource->price,
             ],
             $this->resource instanceof Craft => [
                 'name' => $this->resource->name,

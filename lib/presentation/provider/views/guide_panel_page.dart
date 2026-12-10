@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../auth/logout_button.dart';
+
 import '../../../core/theme/app_visual_identity.dart';
 import '../../../domain/offline_sync/offline_models.dart';
 import '../../../domain/provider_catalog/models.dart';
@@ -66,6 +68,7 @@ class _GuidePanelBody extends StatelessWidget {
         : '${trails.first.name} — até ${trails.first.maxPeople} ecoturistas';
     return ProviderPageScaffold(
       title: 'Painel do Guia',
+      showLogout: false,
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
         children: [
@@ -154,8 +157,28 @@ class _GuidePanelBody extends StatelessWidget {
           else
             for (final trail in trails) ...[
               _TrailCard(trail: trail),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  key: Key('edit-trail-${trail.id}'),
+                  onPressed: () => Navigator.push<void>(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          TrailFormPage(controller: controller, initial: trail),
+                    ),
+                  ),
+                  icon: const Icon(Icons.edit_outlined),
+                  label: const Text('Editar oferta'),
+                ),
+              ),
               const SizedBox(height: 12),
             ],
+          const SizedBox(height: 20),
+          LogoutButton(
+            key: const Key('provider-logout'),
+            controller: controller,
+          ),
         ],
       ),
     );

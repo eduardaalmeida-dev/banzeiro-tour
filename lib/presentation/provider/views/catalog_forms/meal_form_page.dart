@@ -5,11 +5,20 @@ import '../../../../domain/provider_catalog/models.dart';
 import '../../state/provider_catalog_controller.dart';
 import '../../state/provider_catalog_scope.dart';
 import 'provider_form_widgets.dart';
+import 'offer_presentation_fields.dart';
+import '../../../../domain/offline_sync/offline_models.dart';
 
 class MealFormPage extends StatefulWidget {
-  const MealFormPage({super.key, this.controller});
+  const MealFormPage({
+    super.key,
+    this.controller,
+    this.initial,
+    this.photoPicker,
+  });
 
   final ProviderCatalogController? controller;
+  final Meal? initial;
+  final OfferPhotoPicker? photoPicker;
 
   @override
   State<MealFormPage> createState() => _MealFormPageState();
@@ -24,11 +33,41 @@ class _MealFormPageState extends State<MealFormPage> {
   var _maxPortions = 20;
   final _priceController = TextEditingController();
   var _isSubmitting = false;
+  late final _offer = OfferFormState(
+    initial: widget.initial?.presentation,
+    id: widget.initial?.id,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = widget.initial;
+    if (initial != null) {
+      _nameController.text = initial.dishName;
+      _mealType = initial.mealType;
+      _maxPortions = initial.maxPortions;
+      _priceController.text = initial.price.toString();
+      final parts = initial.timeWindow.split(' - ');
+      if (parts.length == 2) {
+        final start = CatalogValidation.minutes(parts[0]);
+        final end = CatalogValidation.minutes(parts[1]);
+        if (start != null && end != null) {
+          _start = TimeOfDay(hour: start ~/ 60, minute: start % 60);
+          _end = TimeOfDay(hour: end ~/ 60, minute: end % 60);
+        }
+      }
+    }
+    _nameController.addListener(
+      () => _offer.suggestTitle(_nameController.text),
+    );
+    _offer.suggestTitle(_nameController.text);
+  }
 
   @override
   void dispose() {
     _nameController.dispose();
     _priceController.dispose();
+    _offer.dispose();
     super.dispose();
   }
 
@@ -52,7 +91,9 @@ class _MealFormPageState extends State<MealFormPage> {
   }
 
   Future<void> _submit() async {
-    if (_isSubmitting || !(_formKey.currentState?.validate() ?? false)) {
+    if (_isSubmitting ||
+        _offer.isPicking ||
+        !(_formKey.currentState?.validate() ?? false)) {
       return;
     }
     final start = _format(_start);
@@ -64,21 +105,30 @@ class _MealFormPageState extends State<MealFormPage> {
     }
     setState(() => _isSubmitting = true);
     try {
-      await (widget.controller ?? ProviderCatalogScope.of(context)).createMeal(
+      final controller = widget.controller ?? ProviderCatalogScope.of(context);
+      _offer.assertOwner(controller);
+      await controller.createMeal(
         Meal(
-          id: createCatalogId('meal'),
+          id: _offer.id,
+          presentation: _offer.presentation('portion'),
+          syncMetadata:
+              widget.initial?.syncMetadata ?? const CatalogSyncMetadata(),
           mealType: _mealType,
           dishName: _nameController.text.trim(),
           timeWindow: '$start - $end',
           maxPortions: _maxPortions,
-          reservedPortions: 0,
+          reservedPortions: widget.initial?.reservedPortions ?? 0,
           price: double.parse(_priceController.text.replaceAll(',', '.')),
         ),
+        imageBytes: _offer.imageBytes,
       );
       if (!mounted) {
         return;
       }
-      showCatalogMessage(context, 'Cardápio comunitário salvo.');
+      showCatalogMessage(
+        context,
+        'Salvo localmente. Pendente de sincronização.',
+      );
       Navigator.pop(context);
     } catch (_) {
       if (mounted) {
@@ -95,83 +145,102 @@ class _MealFormPageState extends State<MealFormPage> {
   }
 
   @override
-  Widget build(BuildContext context) => ProviderFormScaffold(
-    title: 'Nova Refeição',
-    submitLabel: 'SALVAR CARDÁPIO COMUNITÁRIO',
-    onSubmit: _isSubmitting ? null : _submit,
-    isSubmitting: _isSubmitting,
-    body: Form(
-      key: _formKey,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          CatalogChoicePills<MealType>(
-            label: 'Tipo de Refeição',
-            value: _mealType,
-            expanded: true,
-            onChanged: (value) => setState(() => _mealType = value),
-            choices: MealType.values
-                .map((type) => CatalogChoice(value: type, label: type.label))
-                .toList(growable: false),
-          ),
-          const SizedBox(height: 20),
-          CatalogTextField(
-            controller: _nameController,
-            label: 'Nome do Prato',
-            icon: Icons.restaurant_outlined,
-            hint: 'ex: Peixe Moqueado com Farinha',
-            validator: (value) =>
-                CatalogValidation.requiredText(value, 'o nome do prato'),
-          ),
-          const SizedBox(height: 20),
-          const CatalogFieldLabel(text: 'Janela de Atendimento'),
-          Row(
+  Widget build(BuildContext context) =>
+      inaccessibleOfferForm(
+        context,
+        widget.controller,
+        widget.initial?.syncMetadata,
+      ) ??
+      ProviderFormScaffold(
+        title: widget.initial == null ? 'Nova Refeição' : 'Editar Refeição',
+        submitLabel: 'SALVAR CARDÁPIO COMUNITÁRIO',
+        onSubmit: _isSubmitting ? null : _submit,
+        isSubmitting: _isSubmitting,
+        body: Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: _TimeSelector(
-                  label: 'Início',
-                  value: _format(_start),
-                  onPressed: () => _selectTime(true),
-                ),
+              OfferPresentationFields(
+                state: _offer,
+                unitLabel: 'por porção',
+                type: CatalogResourceType.meals,
+                controller: widget.controller,
+                photoPicker: widget.photoPicker,
               ),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 10),
-                child: Icon(Icons.arrow_forward_rounded),
+              CatalogChoicePills<MealType>(
+                label: 'Tipo de Refeição',
+                value: _mealType,
+                expanded: true,
+                onChanged: (value) => setState(() => _mealType = value),
+                choices: MealType.values
+                    .map(
+                      (type) => CatalogChoice(value: type, label: type.label),
+                    )
+                    .toList(growable: false),
               ),
-              Expanded(
-                child: _TimeSelector(
-                  label: 'Fim',
-                  value: _format(_end),
-                  onPressed: () => _selectTime(false),
+              const SizedBox(height: 20),
+              CatalogTextField(
+                controller: _nameController,
+                label: 'Nome do Prato',
+                icon: Icons.restaurant_outlined,
+                hint: 'ex: Peixe Moqueado com Farinha',
+                validator: (value) =>
+                    CatalogValidation.requiredText(value, 'o nome do prato'),
+              ),
+              const SizedBox(height: 20),
+              const CatalogFieldLabel(text: 'Janela de Atendimento'),
+              Row(
+                children: [
+                  Expanded(
+                    child: _TimeSelector(
+                      label: 'Início',
+                      value: _format(_start),
+                      onPressed: () => _selectTime(true),
+                    ),
+                  ),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 10),
+                    child: Icon(Icons.arrow_forward_rounded),
+                  ),
+                  Expanded(
+                    child: _TimeSelector(
+                      label: 'Fim',
+                      value: _format(_end),
+                      onPressed: () => _selectTime(false),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              CatalogStepper(
+                label: 'Limite de Porções',
+                value: _maxPortions,
+                suffix: 'porções',
+                onDecrease:
+                    _maxPortions <=
+                        (widget.initial?.reservedPortions ?? 1).clamp(1, 100)
+                    ? null
+                    : () => setState(() => _maxPortions--),
+                onIncrease: _maxPortions == 100
+                    ? null
+                    : () => setState(() => _maxPortions++),
+              ),
+              const SizedBox(height: 20),
+              CatalogTextField(
+                controller: _priceController,
+                label: 'Preço por Refeição (R\$)',
+                icon: Icons.attach_money_rounded,
+                hint: '0,00',
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
                 ),
+                validator: CatalogValidation.positivePrice,
               ),
             ],
           ),
-          const SizedBox(height: 20),
-          CatalogStepper(
-            label: 'Limite de Porções',
-            value: _maxPortions,
-            suffix: 'porções',
-            onDecrease: _maxPortions == 1
-                ? null
-                : () => setState(() => _maxPortions--),
-            onIncrease: _maxPortions == 100
-                ? null
-                : () => setState(() => _maxPortions++),
-          ),
-          const SizedBox(height: 20),
-          CatalogTextField(
-            controller: _priceController,
-            label: 'Preço por Refeição (R\$)',
-            icon: Icons.attach_money_rounded,
-            hint: '0,00',
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            validator: CatalogValidation.positivePrice,
-          ),
-        ],
-      ),
-    ),
-  );
+        ),
+      );
 }
 
 class _TimeSelector extends StatelessWidget {

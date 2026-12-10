@@ -1,6 +1,11 @@
 import '../../domain/offline_sync/offline_models.dart';
+
+import 'dart:typed_data';
+
 import '../../domain/provider_catalog/models.dart';
 import '../local/local_database.dart';
+import 'catalog_image_repositories.dart';
+import 'locality_repository.dart';
 
 class OfflineSyncRepositories {
   const OfflineSyncRepositories({
@@ -9,6 +14,8 @@ class OfflineSyncRepositories {
     required this.outbox,
     required this.metadata,
     required this.pendingMedia,
+    this.publicImages,
+    this.localities,
   });
 
   final AuthenticatedProfileRepository profiles;
@@ -16,21 +23,34 @@ class OfflineSyncRepositories {
   final SyncOutboxRepository outbox;
   final SyncMetadataRepository metadata;
   final PendingMediaRepository pendingMedia;
+  final PublicExperienceImageRepository? publicImages;
+  final LocalityRepository? localities;
 
-  factory OfflineSyncRepositories.fromDatabase(LocalDatabase database) =>
-      OfflineSyncRepositories(
-        profiles: HiveAuthenticatedProfileRepository(database),
-        publicExperiences: HivePublicExperienceRepository(database),
-        outbox: HiveSyncOutboxRepository(database),
-        metadata: HiveSyncMetadataRepository(database),
-        pendingMedia: HivePendingMediaRepository(database),
-      );
+  factory OfflineSyncRepositories.fromDatabase(
+    LocalDatabase database, {
+    Future<String> Function()? loadLocalityAsset,
+  }) => OfflineSyncRepositories(
+    profiles: HiveAuthenticatedProfileRepository(database),
+    publicExperiences: HivePublicExperienceRepository(database),
+    outbox: HiveSyncOutboxRepository(database),
+    metadata: HiveSyncMetadataRepository(database),
+    pendingMedia: HivePendingMediaRepository(database),
+    publicImages: PublicExperienceImageRepository(database),
+    localities: LocalityRepository(
+      database: database,
+      loadBundled: loadLocalityAsset,
+    ),
+  );
 }
 
 abstract interface class AuthenticatedProfileRepository {
   Future<AuthenticatedProfile?> read(String userId);
   Future<AuthenticatedProfile?> readActive();
-  Future<void> save(AuthenticatedProfile profile);
+  Future<void> save(
+    AuthenticatedProfile profile, {
+    bool Function()? isCurrentSession,
+  });
+  Future<void> clearActive();
 }
 
 class HiveAuthenticatedProfileRepository
@@ -52,10 +72,17 @@ class HiveAuthenticatedProfileRepository
   }
 
   @override
-  Future<void> save(AuthenticatedProfile profile) async {
+  Future<void> save(
+    AuthenticatedProfile profile, {
+    bool Function()? isCurrentSession,
+  }) async {
     await _database.profiles.put(profile.id, profile.toMap());
+    if (isCurrentSession?.call() == false) return;
     await _database.syncMeta.put(_activeProfileKey, profile.id);
   }
+
+  @override
+  Future<void> clearActive() => _database.syncMeta.delete(_activeProfileKey);
 
   static const _activeProfileKey = 'active_profile_id';
 }
@@ -99,8 +126,36 @@ class HivePublicExperienceRepository implements PublicExperienceRepository {
   @override
   Future<void> savePage(Iterable<PublicExperience> experiences) async {
     for (final experience in experiences) {
-      await _database.publicExperiences.put(experience.id, experience.toMap());
+      final old = _database.publicExperiences.get(experience.id);
+      if (old is Map && experience.updatedAt != null) {
+        final previous = PublicExperience.fromMap(old).updatedAt;
+        if (previous != null && experience.updatedAt!.isBefore(previous)) {
+          continue;
+        }
+      }
+      await _database.publicExperiences.put(experience.id, {
+        ...experience.toMap(),
+        'cached_at': DateTime.now().toUtc().toIso8601String(),
+      });
+      final legacyId = experience.legacyId;
+      if (experience.identityVersion >= 2 &&
+          legacyId != null &&
+          legacyId != experience.id) {
+        final legacy = _database.publicExperiences.get(legacyId);
+        if (legacy is Map && (legacy['identity_version'] as num? ?? 0) < 2) {
+          await _database.publicExperiences.delete(legacyId);
+        }
+      }
     }
+  }
+}
+
+extension PublicExperienceLookup on PublicExperienceRepository {
+  Future<PublicExperience?> findById(String publicId) async {
+    for (final item in await list()) {
+      if (item.id == publicId) return item;
+    }
+    return null;
   }
 }
 
@@ -272,12 +327,36 @@ class HivePendingMediaRepository implements PendingMediaRepository {
 }
 
 class OfflineCatalogRepository {
-  OfflineCatalogRepository(this._database, {required this.ownerUserId})
-    : _outbox = HiveSyncOutboxRepository(_database);
+  OfflineCatalogRepository(
+    this._database, {
+    required this.ownerUserId,
+    this.checkpoint,
+  }) : _outbox = HiveSyncOutboxRepository(_database);
 
   final LocalDatabase _database;
   final String ownerUserId;
+  final Future<void> Function(String)? checkpoint;
   final HiveSyncOutboxRepository _outbox;
+
+  Future<void> rememberPhotoSelection(
+    CatalogResourceType type,
+    String itemId,
+  ) => _database.syncMeta.put('photo_selection', {
+    'owner_user_id': ownerUserId,
+    'type': type.storageBox,
+    'item_id': itemId,
+  });
+
+  Future<Map<String, dynamic>?> pendingPhotoSelection(
+    CatalogResourceType type,
+  ) async {
+    final raw = _database.syncMeta.get('photo_selection');
+    return raw is Map &&
+            raw['owner_user_id'] == ownerUserId &&
+            raw['type'] == type.storageBox
+        ? Map<String, dynamic>.from(raw)
+        : null;
+  }
 
   Future<BoatTrip> saveBoatTrip(BoatTrip trip) async {
     final stored = BoatTrip.fromMap(
@@ -316,49 +395,124 @@ class OfflineCatalogRepository {
     String resourceId,
     Map<String, dynamic> value,
   ) async {
+    return saveOffer(resourceType, resourceId, value);
+  }
+
+  Future<Map<String, dynamic>> saveOffer(
+    CatalogResourceType resourceType,
+    String resourceId,
+    Map<String, dynamic> value, {
+    Uint8List? imageBytes,
+  }) async {
     if (ownerUserId.trim().isEmpty || value['legacy_unowned'] == true) {
       throw StateError(
         'Registros sem proprietário não podem ser sincronizados.',
       );
     }
+    final suppliedOwner = value['owner_user_id'];
+    if (suppliedOwner != null && suppliedOwner.toString() != ownerUserId) {
+      throw StateError('A oferta pertence a outra conta.');
+    }
     final catalog = _catalogBox(resourceType);
-    final previousCatalog = catalog.get(resourceId);
-    final previousOperation = await _outbox.findPendingForResource(
-      ownerUserId: ownerUserId,
-      resourceType: resourceType,
-      resourceId: resourceId,
-      kind: SyncOperationKind.upsertCatalog,
-    );
+    final key = privateCatalogKey(catalog, ownerUserId, resourceId);
+    final previousCatalog = catalog.get(key);
+    final revision =
+        (previousCatalog is Map
+            ? (previousCatalog['local_revision'] as num? ?? 0).toInt()
+            : 0) +
+        1;
+    final mediaId = imageBytes == null ? null : createSyncId('cover');
+    final imageKey = mediaId == null
+        ? null
+        : '$ownerUserId:${resourceType.apiPath}:$resourceId:$mediaId';
     final pendingValue = {
       ...value,
+      if ((value['version'] as num? ?? 0) == 0 &&
+          previousCatalog is Map &&
+          (previousCatalog['server_id']?.toString().isNotEmpty ?? false))
+        'version': previousCatalog['version'],
+      if (previousCatalog is Map && previousCatalog['server_id'] != null)
+        'server_id': previousCatalog['server_id'],
+      if (previousCatalog is Map && previousCatalog['public_id'] != null)
+        'public_id': previousCatalog['public_id'],
       'owner_user_id': ownerUserId,
       'sync_status': 'pending',
       'legacy_unowned': false,
+      'local_revision': revision,
+      if (imageKey != null)
+        'local_cover_path': '${CatalogImageRepository.prefix}$imageKey',
     };
     final operation = SyncOperation(
-      id: previousOperation?.id ?? createSyncId('catalog'),
+      id: createSyncId('catalog'),
       ownerUserId: ownerUserId,
       resourceType: resourceType,
       resourceId: resourceId,
       kind: SyncOperationKind.upsertCatalog,
       payload: pendingValue,
-      createdAt: previousOperation?.createdAt ?? DateTime.now().toUtc(),
+      createdAt: DateTime.now().toUtc(),
       status: OutboxStatus.pending,
     );
 
-    try {
-      await catalog.put(resourceId, pendingValue);
-      await _outbox.save(operation);
-      return Map<String, dynamic>.from(pendingValue);
-    } catch (_) {
-      await _restore(catalog, resourceId, previousCatalog);
-      if (previousOperation == null) {
-        await _outbox.remove(operation.id);
-      } else {
-        await _outbox.save(previousOperation);
+    final media = imageBytes == null
+        ? null
+        : PendingMedia(
+            id: mediaId!,
+            ownerUserId: ownerUserId,
+            resourceType: resourceType,
+            resourceId: resourceId,
+            bytes: imageBytes,
+            createdAt: DateTime.now().toUtc(),
+          );
+    final operations = [
+      operation.toMap(),
+      if (media != null)
+        SyncOperation(
+          id: createSyncId('upload'),
+          ownerUserId: ownerUserId,
+          resourceType: resourceType,
+          resourceId: resourceId,
+          kind: SyncOperationKind.uploadMedia,
+          payload: {
+            'media_id': media.id,
+            'depends_on': operation.id,
+            'local_revision': revision,
+          },
+          createdAt: operation.createdAt.add(const Duration(microseconds: 1)),
+        ).toMap(),
+    ];
+    final obsolete = <String>[];
+    for (final raw in _database.syncOutbox.values.whereType<Map>()) {
+      final old = SyncOperation.fromMap(raw);
+      if (old.ownerUserId == ownerUserId &&
+          old.resourceType == resourceType &&
+          old.resourceId == resourceId &&
+          (old.status == OutboxStatus.pending ||
+              old.status == OutboxStatus.failed) &&
+          (old.kind == SyncOperationKind.upsertCatalog || media != null)) {
+        obsolete.add(old.id);
       }
-      rethrow;
     }
+    final intentKey =
+        'catalog_intent:$ownerUserId:${resourceType.apiPath}:$resourceId';
+    final intent = {
+      'box': resourceType.storageBox,
+      'key': key,
+      'record': pendingValue,
+      'operations': operations,
+      'remove_operations': obsolete,
+      if (imageKey != null) 'image': {'key': imageKey, 'bytes': imageBytes},
+      if (media != null) 'media': media.toMap(),
+    };
+    await _database.syncMeta.put(intentKey, intent);
+    await _database.syncMeta.flush();
+    // On interruption, bootstrap replays the same intent and operation identities.
+    await _database.applyCatalogIntent(intent, checkpoint: checkpoint);
+    await _database.syncMeta.delete(intentKey);
+    final selection = await pendingPhotoSelection(resourceType);
+    if (selection?['item_id'] == resourceId) {
+      await _database.syncMeta.delete('photo_selection');
+    }
+    return Map<String, dynamic>.from(pendingValue);
   }
 
   Future<void> queuePendingMedia(PendingMedia media) async {
@@ -406,4 +560,12 @@ class OfflineCatalogRepository {
 
   Future<void> _restore(dynamic box, String key, dynamic value) =>
       value == null ? box.delete(key) : box.put(key, value);
+}
+
+String privateCatalogKey(dynamic box, String owner, String id) {
+  if (box.containsKey('$owner:$id')) return '$owner:$id';
+  final original = box.get(id);
+  return original is Map && original['owner_user_id']?.toString() != owner
+      ? '$owner:$id'
+      : id;
 }

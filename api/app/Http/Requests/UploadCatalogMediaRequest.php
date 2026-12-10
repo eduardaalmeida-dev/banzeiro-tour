@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UploadCatalogMediaRequest extends FormRequest
 {
@@ -24,7 +25,9 @@ class UploadCatalogMediaRequest extends FormRequest
     {
         return [
             'client_uuid' => ['required', 'uuid'],
-            'file' => ['required', 'file', 'image', 'max:5120'],
+            'file' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'role' => ['sometimes', 'required', Rule::in(['cover'])],
+            'item_version' => ['required_with:role', 'integer', 'min:1'],
         ];
     }
 }

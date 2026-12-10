@@ -254,7 +254,44 @@ Essa conta é exclusiva para desenvolvimento local. Você também pode criar uma
 
 Os catálogos utilizam armazenamento local e serviços de sincronização. Nos painéis acessíveis, os registros podem ser salvos no aparelho para envio posterior; salvar localmente não significa que o item já foi publicado ou recebido por outro usuário. Observe o estado de sincronização exibido na interface.
 
-O login e a criação de conta dependem de comunicação com a API. A retomada de acesso após fechar e reabrir o aplicativo ainda está em evolução, pois a tela inicial continua sendo a de login. A proposta offline-first não significa, nesta etapa, que todos os fluxos estejam disponíveis sem internet.
+O schema local Hive 3 mantém as imagens privadas separadas do cache público,
+preserva imagens de artesanato anteriores com autoria verificável e recupera
+gravações interrompidas de dados, imagem e fila antes de continuar o uso. Registros
+antigos sem dono permanecem separados e não são atribuídos à conta atual.
+Os UUIDs privados de sincronização são mantidos; as ofertas recebem uma referência
+pública própria na API. O cache antigo continua legível offline e é reconciliado
+com essa referência quando a nova projeção é recebida. Voltar a um aplicativo
+anterior pode exigir restauração de backup: não remova a base local sem preservar
+as operações pendentes.
+
+Os quatro cadastros permitem título público, descrição da própria oferta,
+comunidade/localidade e preço com unidade de cobrança; trilhas também têm preço.
+A capa é opcional, escolhida pela câmera ou galeria, com prévia e limite de
+5 MiB em JPEG, PNG ou WebP. Os painéis permitem complementar e editar a mesma
+oferta. Dados, imagem e fila são confirmados localmente antes do envio.
+
+O turista toca no card para consultar o detalhe com os dados públicos reais do
+prestador e os atributos de cada categoria. Voltar mantém busca, filtros,
+páginas e posição da lista. Descrição, comunidade e preço de trilha antigos
+desconhecidos aparecem como não informados.
+
+Texto público e capas já sincronizados ficam disponíveis após reiniciar sem
+internet. As imagens públicas têm orçamento separado de 50 MiB; downloads que
+falham ou excedem o orçamento usam uma alternativa visual acessível e não
+impedem a consulta do texto. A atualização da primeira página pode renovar os
+dados salvos; a imagem é baixada em segundo plano. O detalhe mostra a data do
+cache e avisa que capacidade, estoque e porções podem estar desatualizados.
+
+O botão **“Agendar Experiência Direta”** apresenta somente **“Agendamento ainda
+não disponível. Nenhuma reserva foi criada.”**. O handler está preparado para
+a integração futura com RF03; esta etapa não cria reservas, vouchers,
+pagamentos ou intenções persistidas.
+
+O login e a criação de conta dependem de comunicação com a API. Na tela de
+login, **“Consultar catálogo salvo”** abre somente as informações públicas
+previamente sincronizadas, sem autenticar nem restaurar uma conta privada e sem
+enviar sua fila. Sem cache, a tela informa que ainda não há catálogo salvo.
+A autenticação offline de prestadores continua fora deste fluxo público.
 
 ### Limites desta etapa
 

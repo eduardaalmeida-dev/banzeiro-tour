@@ -7,6 +7,7 @@ import '../../domain/offline_sync/catalog_remote_client.dart';
 import '../../domain/offline_sync/offline_models.dart';
 import 'sync_dispatcher.dart';
 import 'sync_puller.dart';
+import 'auth_session.dart';
 
 class SyncCycleResult {
   const SyncCycleResult({
@@ -30,6 +31,8 @@ class SyncCoordinator {
     required this.puller,
     this.onProfile,
     this.onSynchronized,
+    this.session,
+    this.onSignedOut,
   });
 
   final CatalogRemoteClient remote;
@@ -38,12 +41,41 @@ class SyncCoordinator {
   final SyncPuller puller;
   Future<void> Function(AuthenticatedProfile profile)? onProfile;
   Future<void> Function()? onSynchronized;
+  Future<void> Function()? onSignedOut;
+  final AuthSession? session;
+  bool _privateEnabled = true;
+  bool get privateEnabled => _privateEnabled;
   Future<SyncCycleResult>? _inFlight;
   var _sessionGeneration = 0;
 
-  Future<SyncCycleResult> initialize() => synchronize();
+  Future<SyncCycleResult> initialize() {
+    unawaited(refreshLocalities());
+    return synchronize();
+  }
+
+  Future<void> refreshLocalities() async {
+    final referenceRemote = remote;
+    final repository = repositories.localities;
+    if (referenceRemote is! LocalityRemoteClient || repository == null) return;
+    try {
+      await repository.refresh(
+        (referenceRemote as LocalityRemoteClient).localities,
+      );
+    } catch (_) {
+      // The validated bundled/cached reference remains available offline.
+    }
+  }
 
   Future<void> restoreCachedProfile() async {
+    final ended = await repositories.metadata.cursor('_session', 'logout');
+    if (ended != null ||
+        (session != null && await session!.readToken() == null)) {
+      suspendSession();
+      if (ended != null) await session?.finishLogout();
+      await repositories.profiles.clearActive();
+      await onSignedOut?.call();
+      return;
+    }
     final profile = await repositories.profiles.readActive();
     if (profile != null) {
       await onProfile?.call(profile);
@@ -63,13 +95,55 @@ class SyncCoordinator {
     _sessionGeneration++;
     await repositories.profiles.save(profile);
     await onProfile?.call(profile);
+    await repositories.metadata.saveCursor('_session', 'logout', null);
+    session?.allowPrivateAccess();
+    _privateEnabled = true;
   }
 
-  Future<SyncCycleResult> onConnectivityHint() => synchronize();
+  void suspendSession() {
+    _sessionGeneration++;
+    _privateEnabled = false;
+    session?.blockPrivateAccess();
+  }
+
+  Future<void> markLogoutStarted() =>
+      repositories.metadata.saveCursor('_session', 'logout', 'pending');
+
+  Future<void> clearActiveSession() async {
+    await repositories.profiles.clearActive();
+    await onSignedOut?.call();
+  }
+
+  Future<SyncCycleResult> onConnectivityHint() {
+    unawaited(refreshLocalities());
+    return synchronize();
+  }
 
   Future<SyncCycleResult> retryNow() => synchronize();
 
+  Future<SyncPullResult> refreshPublic({
+    bool loadMore = false,
+    String? localityId,
+    String? category,
+    String? query,
+  }) async {
+    unawaited(refreshLocalities());
+    final profile = await repositories.profiles.readActive();
+    return puller.pullPublicExperiences(
+      profile?.id ?? 'public',
+      loadMore: loadMore,
+      localityId: localityId,
+      category: category,
+      query: query,
+    );
+  }
+
   Future<SyncCycleResult> synchronize() {
+    if (!_privateEnabled) {
+      return Future.value(
+        const SyncCycleResult(dispatched: null, pulled: null),
+      );
+    }
     final inFlight = _inFlight;
     if (inFlight != null) {
       return inFlight;
@@ -87,11 +161,23 @@ class SyncCoordinator {
 
   Future<SyncCycleResult> _synchronize(int generation) async {
     try {
+      if (session != null && await session!.readToken() == null) {
+        return const SyncCycleResult(dispatched: null, pulled: null);
+      }
+      if (!_isCurrentSession(generation)) {
+        return const SyncCycleResult(dispatched: null, pulled: null);
+      }
       final profile = await remote.profile();
       if (!_isCurrentSession(generation)) {
         return const SyncCycleResult(dispatched: null, pulled: null);
       }
-      await repositories.profiles.save(profile);
+      await repositories.profiles.save(
+        profile,
+        isCurrentSession: () => _isCurrentSession(generation),
+      );
+      if (!_isCurrentSession(generation)) {
+        return const SyncCycleResult(dispatched: null, pulled: null);
+      }
       await repositories.metadata.saveCursor(
         profile.id,
         'profile',
@@ -101,13 +187,17 @@ class SyncCoordinator {
       if (!_isCurrentSession(generation)) {
         return const SyncCycleResult(dispatched: null, pulled: null);
       }
-      final dispatched = await dispatcher.dispatch(profile.id);
+      final dispatched = await dispatcher.dispatch(
+        profile.id,
+        isCurrentSession: () => _isCurrentSession(generation),
+      );
       if (!_isCurrentSession(generation)) {
         return const SyncCycleResult(dispatched: null, pulled: null);
       }
       final ownCatalog = await puller.pullOwnCatalog(
         profile.id,
         resourceTypes: _ownedCatalogTypes(profile.profileType),
+        isCurrentSession: () => _isCurrentSession(generation),
       );
       if (!_isCurrentSession(generation)) {
         return const SyncCycleResult(dispatched: null, pulled: null);
@@ -132,7 +222,8 @@ class SyncCoordinator {
     }
   }
 
-  bool _isCurrentSession(int generation) => generation == _sessionGeneration;
+  bool _isCurrentSession(int generation) =>
+      _privateEnabled && generation == _sessionGeneration;
 
   Iterable<CatalogResourceType> _ownedCatalogTypes(String profileType) =>
       switch (profileType) {

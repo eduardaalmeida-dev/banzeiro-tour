@@ -24,6 +24,8 @@ Future<void> main() async {
         services.providerRepositoriesForOwner(profile.id),
       );
   services.syncCoordinator.onSynchronized = catalogController.reload;
+  services.syncCoordinator.onSignedOut = () async =>
+      catalogController.deactivateProfile();
   await services.syncCoordinator.restoreCachedProfile();
   SyncLifecycleObserver(services.syncCoordinator).install();
   unawaited(services.syncCoordinator.initialize());

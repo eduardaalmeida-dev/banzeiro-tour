@@ -139,7 +139,7 @@ class CatalogAuthorizationTest extends TestCase
 
     public function test_owner_can_upload_media_once_and_other_provider_cannot_upload_to_item(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         $owner = $this->provider('artesa');
         $other = $this->provider('artesa');
         $craft = Craft::factory()->for($owner)->create();
@@ -153,7 +153,7 @@ class CatalogAuthorizationTest extends TestCase
             ->assertJsonPath('client_uuid', $mediaUuid);
 
         $media = CatalogMedia::query()->sole();
-        Storage::disk('public')->assertExists($media->path);
+        Storage::disk('local')->assertExists($media->path);
         $this->assertNotNull($craft->fresh()->photo_path);
 
         Sanctum::actingAs($other);

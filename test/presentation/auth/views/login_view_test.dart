@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:banzeiro_tour/core/services/api_service.dart';
 import 'package:banzeiro_tour/core/services/auth_session.dart';
+import 'package:banzeiro_tour/data/repositories/locality_repository.dart';
 import 'package:banzeiro_tour/presentation/auth/views/login_view.dart';
 import 'package:banzeiro_tour/presentation/auth/views/registration_view.dart';
 import 'package:banzeiro_tour/presentation/provider/views/guide_panel_page.dart';
@@ -11,6 +12,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 void main() {
+  setUp(() async => LocalityRepository.bundled.initialize());
   testWidgets('opens the registration flow from login', (tester) async {
     await tester.pumpWidget(
       _loginApp(

@@ -5,8 +5,12 @@ abstract final class CatalogValidation {
   static String? positivePrice(String? value) {
     final normalized = value?.replaceAll(',', '.').trim() ?? '';
     final price = double.tryParse(normalized);
-    return price == null || price <= 0
-        ? 'Informe um valor maior que zero.'
+    return price == null ||
+            !price.isFinite ||
+            price <= 0 ||
+            price > 99999999.99 ||
+            !RegExp(r'^\d+(\.\d{1,2})?$').hasMatch(normalized)
+        ? 'Informe um valor positivo de até R\$ 99.999.999,99, com até duas casas decimais.'
         : null;
   }
 
